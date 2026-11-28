@@ -2,8 +2,9 @@
 
 /**
  * C.A.S.T.L.E. Electron shell — Windows desktop workstation.
- * Packaged install: bundled Python API + static UI; first-run key wizard → userData.
+ * Packaged install: bundled Python API + static UI; first-run disclaimer → keys → userData.
  * Installer / auto-update path is Windows-only (NSIS + GitHub Releases).
+ * Phase 12: blocking disclaimer + hardware / Performance profile.
  */
 
 const {
@@ -28,6 +29,18 @@ const {
 const { setupAutoUpdater } = require("./updater");
 const { createAudioMixer } = require("./audio");
 const {
+  isDisclaimerAccepted,
+  acceptDisclaimer,
+  loadDisclaimer,
+} = require("./disclaimer");
+const {
+  applyEarlyGpuPolicy,
+  detectAndResolve,
+  loadPrefs: loadPerfPrefs,
+  savePrefs: savePerfPrefs,
+  sidecarEnvFromProfile,
+} = require("./hardware");
+const {
   prodWebPreferences,
   hardenWindow,
   hardenApplicationMenu,
@@ -47,6 +60,10 @@ let updaterHandle = null;
 let audioMixer = null;
 /** @type {(value?: unknown) => void} */
 let resolveFirstRun = () => {};
+/** @type {(value?: unknown) => void} */
+let resolveDisclaimer = () => {};
+/** @type {Awaited<ReturnType<typeof detectAndResolve>> | null} */
+let hardwareProfile = null;
 
 function iconPath() {
   return path.join(__dirname, "assets", "icon.png");
@@ -63,6 +80,10 @@ function osPrefersReducedSound() {
     /* ignore */
   }
   return false;
+}
+
+function castleArgs() {
+  return [`--castle-user-data=${app.getPath("userData")}`];
 }
 
 function createWindow(webUrl) {
@@ -83,7 +104,7 @@ function createWindow(webUrl) {
       nodeIntegration: false,
       sandbox: true,
       partition: "persist:castle",
-      additionalArguments: [`--castle-user-data=${app.getPath("userData")}`],
+      additionalArguments: castleArgs(),
     }),
   });
 
@@ -125,6 +146,30 @@ function createWindow(webUrl) {
   });
 }
 
+function createDisclaimerWindow() {
+  const icon = nativeImage.createFromPath(iconPath());
+  const win = new BrowserWindow({
+    width: 720,
+    height: 860,
+    resizable: true,
+    title: `${PRODUCT} — Disclaimer`,
+    backgroundColor: "#0A0A0C",
+    icon,
+    autoHideMenuBar: true,
+    webPreferences: prodWebPreferences({
+      preload: path.join(__dirname, "preload.js"),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      additionalArguments: castleArgs(),
+    }),
+  });
+  hardenWindow(win);
+  win.setTitle(`${PRODUCT} — Disclaimer`);
+  win.loadFile(path.join(__dirname, "disclaimer.html"));
+  return win;
+}
+
 function createFirstRunWindow() {
   const icon = nativeImage.createFromPath(iconPath());
   const win = new BrowserWindow({
@@ -140,7 +185,7 @@ function createFirstRunWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      additionalArguments: [`--castle-user-data=${app.getPath("userData")}`],
+      additionalArguments: castleArgs(),
     }),
   });
   hardenWindow(win);
@@ -194,6 +239,24 @@ function createTray(webUrl) {
 }
 
 function registerIpc() {
+  ipcMain.handle("castle:accept-disclaimer", async () => {
+    try {
+      const payload = acceptDisclaimer(app.getPath("userData"));
+      resolveDisclaimer(payload);
+      return { ok: true, ...payload };
+    } catch (err) {
+      return { ok: false, error: err?.message || String(err) };
+    }
+  });
+
+  ipcMain.handle("castle:disclaimer-status", async () => {
+    try {
+      return loadDisclaimer(app.getPath("userData"));
+    } catch {
+      return { accepted: false };
+    }
+  });
+
   ipcMain.handle("castle:save-first-run-env", async (_event, keys) => {
     try {
       const dest = writeUserEnv(app.getPath("userData"), keys || {});
@@ -227,6 +290,43 @@ function registerIpc() {
       return { error: err?.message || String(err) };
     }
   });
+
+  ipcMain.handle("castle:hardware-get", async () => {
+    try {
+      if (!hardwareProfile) {
+        hardwareProfile = await detectAndResolve({
+          app,
+          userDataPath: app.getPath("userData"),
+        });
+      }
+      return {
+        prefs: loadPerfPrefs(app.getPath("userData")),
+        profile: hardwareProfile,
+      };
+    } catch (err) {
+      return { error: err?.message || String(err) };
+    }
+  });
+
+  ipcMain.handle("castle:hardware-set-prefs", async (_event, patch) => {
+    try {
+      const prefs = savePerfPrefs(app.getPath("userData"), patch || {});
+      hardwareProfile = await detectAndResolve({
+        app,
+        userDataPath: app.getPath("userData"),
+      });
+      // Fetch concurrency for already-running API updates on next cold start;
+      // GPU accel policy also requires relaunch when mode flips Efficiency ↔ Max.
+      return {
+        prefs,
+        profile: hardwareProfile,
+        relaunchHint:
+          "Graphics profile map/AIR budgets apply immediately. GPU acceleration policy applies fully on next launch; fetch concurrency for new API sessions.",
+      };
+    } catch (err) {
+      return { error: err?.message || String(err) };
+    }
+  });
 }
 
 function waitForFirstRun() {
@@ -235,7 +335,18 @@ function waitForFirstRun() {
   });
 }
 
+function waitForDisclaimer() {
+  return new Promise((resolve) => {
+    resolveDisclaimer = resolve;
+  });
+}
+
 async function boot() {
+  // userData path is available before ready; apply Efficiency GPU policy early
+  const earlyUserData = app.getPath("userData");
+  process.env.CASTLE_USER_DATA = earlyUserData;
+  applyEarlyGpuPolicy({ app, userDataPath: earlyUserData });
+
   const gotLock = app.requestSingleInstanceLock();
   if (!gotLock) {
     app.quit();
@@ -257,6 +368,18 @@ async function boot() {
   process.env.CASTLE_USER_DATA = app.getPath("userData");
   if (app.isPackaged) process.env.CASTLE_PACKAGED = "1";
 
+  hardwareProfile = await detectAndResolve({
+    app,
+    userDataPath: process.env.CASTLE_USER_DATA,
+  });
+  const hwEnv = sidecarEnvFromProfile(hardwareProfile);
+  Object.assign(process.env, hwEnv);
+  console.log(
+    `[hardware] mode=${hardwareProfile.mode} effective=${hardwareProfile.effective} ` +
+      `gpu=${hardwareProfile.gpu.primary} nvidia=${hardwareProfile.gpu.hasNvidia} ` +
+      `fetchConcurrency=${hardwareProfile.fetchConcurrency} hwAccel=${hardwareProfile.hardwareAcceleration}`,
+  );
+
   audioMixer = createAudioMixer({
     userDataPath: process.env.CASTLE_USER_DATA,
     BrowserWindow,
@@ -265,6 +388,13 @@ async function boot() {
 
   console.log(`[desktop] ${PRODUCT}`);
   console.log(`[desktop] userData=${process.env.CASTLE_USER_DATA}`);
+
+  // Phase 12: blocking first-install disclaimer before keys / shell
+  if (!isDisclaimerAccepted(process.env.CASTLE_USER_DATA)) {
+    const notice = createDisclaimerWindow();
+    await waitForDisclaimer();
+    if (!notice.isDestroyed()) notice.close();
+  }
 
   // First run: collect keys into userData before sidecars start
   if (app.isPackaged && !userEnvExists(process.env.CASTLE_USER_DATA)) {

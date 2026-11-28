@@ -1,7 +1,13 @@
 "use client";
 
 import type { RiskCategoryId, RiskEvent, RiskOverlapCell } from "@castle/shared";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  getHardwareState,
+  graphicsFromState,
+  prefersGpuCompositing,
+  type GraphicsBudgets,
+} from "@/lib/desktopHardware";
 
 const CAT_COLOR: Record<RiskCategoryId, string> = {
   NATURAL: "var(--risk-natural)",
@@ -40,35 +46,59 @@ export function RiskMap({
   onSelect,
 }: Props) {
   const [hoverId, setHoverId] = useState<string | null>(null);
+  const [gpuCompositing, setGpuCompositing] = useState(false);
+  const [gfx, setGfx] = useState<GraphicsBudgets>(() => graphicsFromState(null));
 
-  const visible = useMemo(
-    () =>
-      events.filter(
-        (e) =>
-          e.lat != null &&
-          e.lon != null &&
-          e.category.some((c) => activeCategories.has(c)),
-      ),
-    [events, activeCategories],
-  );
+  useEffect(() => {
+    let cancelled = false;
+    void getHardwareState().then((s) => {
+      if (cancelled) return;
+      setGpuCompositing(prefersGpuCompositing(s));
+      setGfx(graphicsFromState(s));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
-  const visibleOverlaps = useMemo(
-    () =>
-      overlaps.filter((o) => o.categories.some((c) => activeCategories.has(c))),
-    [overlaps, activeCategories],
-  );
+  const visible = useMemo(() => {
+    const filtered = events.filter(
+      (e) =>
+        e.lat != null &&
+        e.lon != null &&
+        e.category.some((c) => activeCategories.has(c)),
+    );
+    // Graphics profile marker budget — Max denser, Efficiency sparse
+    return filtered.slice(0, gfx.mapMarkerLimit);
+  }, [events, activeCategories, gfx.mapMarkerLimit]);
+
+  const visibleOverlaps = useMemo(() => {
+    const filtered = overlaps.filter((o) =>
+      o.categories.some((c) => activeCategories.has(c)),
+    );
+    return filtered.slice(0, gfx.mapOverlapLimit);
+  }, [overlaps, activeCategories, gfx.mapOverlapLimit]);
 
   const hoverEv = hoverId ? events.find((e) => e.id === hoverId) : null;
 
   return (
-    <div className="relative w-full h-full min-h-[180px] font-mono">
+    <div
+      className="relative w-full h-full min-h-[180px] font-mono"
+      style={
+        gpuCompositing
+          ? { transform: "translateZ(0)", willChange: "transform", isolation: "isolate" }
+          : undefined
+      }
+      data-castle-gpu={gpuCompositing ? "1" : "0"}
+      data-castle-map-density={gfx.mapDensity}
+    >
       <svg
         viewBox="0 0 360 180"
         preserveAspectRatio="xMidYMid meet"
         className="w-full h-full"
         style={{ background: "var(--bg-root)" }}
         role="img"
-        aria-label="Risk overlap map"
+        aria-label={`Risk overlap map · ${gfx.mapDensity}`}
       >
         {/* Sparse lat/lon grid — thin hairlines only */}
         {[-60, -30, 0, 30, 60].map((lat) => {
@@ -152,7 +182,9 @@ export function RiskMap({
           const color = CAT_COLOR[primary] ?? "var(--accent-amber)";
           const selected = selectedId === ev.id;
           const hovered = hoverId === ev.id;
-          const r = selected || hovered ? 2.2 : 1.35;
+          const base =
+            gfx.mapDensity === "max" ? 1.55 : gfx.mapDensity === "dense" ? 1.45 : gfx.mapDensity === "sparse" ? 1.15 : 1.35;
+          const r = selected || hovered ? base + 0.85 : base;
           return (
             <g
               key={ev.id}

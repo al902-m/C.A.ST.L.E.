@@ -20,6 +20,8 @@ const FILES = [
   "paths.js",
   "updater.js",
   "audio.js",
+  "disclaimer.js",
+  "hardware.js",
   "static-server.js",
   "security.js",
 ];

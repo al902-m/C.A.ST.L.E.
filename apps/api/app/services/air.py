@@ -7,6 +7,7 @@ from app.cache.sqlite_cache import SQLiteTTLCache
 from app.config import Settings
 from app.providers import airplanes_live, opensky
 from app.providers.base import ProviderResult, meta_dict
+from app.providers.concurrency import limited
 
 # Default: Northeast corridor / NYC FIR slice
 DEFAULT_BBOX = (38.5, -77.5, 42.5, -71.0)
@@ -125,8 +126,9 @@ async def _fetch_air(
         "bbox": list(bbox) if bbox else None,
         "filter": "cargo" if cargo_only else "all",
     }
-    os_task = asyncio.create_task(opensky.fetch_states(bbox, cargo_only=cargo_only))
-    al_task = asyncio.create_task(airplanes_live.fetch_states(bbox, cargo_only=cargo_only))
+    # Phase 12: concurrency-gated upstreams (Intel Efficiency)
+    os_task = asyncio.create_task(limited(opensky.fetch_states(bbox, cargo_only=cargo_only)))
+    al_task = asyncio.create_task(limited(airplanes_live.fetch_states(bbox, cargo_only=cargo_only)))
 
     done, pending = await asyncio.wait(
         {os_task, al_task},

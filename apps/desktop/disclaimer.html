@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>C.A.S.T.L.E. — Disclaimer</title>
+    <style>
+      :root {
+        --bg: #0a0a0c;
+        --panel: #121218;
+        --line: #2a2a32;
+        --text: #e8e8ec;
+        --muted: #9a9aa6;
+        --amber: #d4a017;
+        --ok: #3d9a6a;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+        background: radial-gradient(1200px 600px at 20% -10%, #1a1810 0%, var(--bg) 55%);
+        color: var(--text);
+      }
+      main {
+        max-width: 680px;
+        margin: 0 auto;
+        padding: 40px 24px 56px;
+      }
+      h1 {
+        font-family: "IBM Plex Mono", "Consolas", monospace;
+        font-weight: 600;
+        font-size: 26px;
+        letter-spacing: 0.04em;
+        margin: 0 0 6px;
+        color: var(--amber);
+      }
+      .eyebrow {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 11px;
+        letter-spacing: 0.16em;
+        color: var(--muted);
+        margin: 0 0 20px;
+        text-transform: uppercase;
+      }
+      .lede {
+        color: var(--text);
+        margin: 0 0 16px;
+        line-height: 1.55;
+        font-size: 14px;
+      }
+      ul.points {
+        margin: 0 0 22px;
+        padding: 0 0 0 18px;
+        color: var(--muted);
+        line-height: 1.55;
+        font-size: 13px;
+      }
+      ul.points li {
+        margin-bottom: 8px;
+      }
+      ul.points strong {
+        color: var(--text);
+        font-weight: 600;
+      }
+      h2 {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 12px;
+        letter-spacing: 0.12em;
+        color: var(--amber);
+        margin: 0 0 10px;
+        font-weight: 600;
+      }
+      table.specs {
+        width: 100%;
+        border-collapse: collapse;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 11px;
+        margin-bottom: 24px;
+      }
+      table.specs th,
+      table.specs td {
+        border: 1px solid var(--line);
+        padding: 8px 10px;
+        text-align: left;
+        vertical-align: top;
+      }
+      table.specs th {
+        background: var(--panel);
+        color: var(--muted);
+        letter-spacing: 0.08em;
+        font-weight: 500;
+      }
+      table.specs td:first-child {
+        color: var(--muted);
+        width: 72px;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        margin-top: 8px;
+      }
+      button {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 13px;
+        padding: 10px 18px;
+        border-radius: 4px;
+        border: 1px solid var(--line);
+        cursor: pointer;
+      }
+      button.primary {
+        background: var(--amber);
+        color: #111;
+        border-color: var(--amber);
+        font-weight: 600;
+      }
+      button.primary:disabled {
+        opacity: 0.55;
+        cursor: wait;
+      }
+      .note {
+        margin-top: 16px;
+        font-size: 11px;
+        color: var(--muted);
+        line-height: 1.45;
+      }
+      .status {
+        margin-top: 12px;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 12px;
+        min-height: 1.2em;
+        color: var(--ok);
+      }
+      .status.err {
+        color: #c44;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>C.A.S.T.L.E.</h1>
+      <p class="eyebrow">Institutional research workstation · first-run notice</p>
+      <p class="lede">
+        C.A.S.T.L.E. is a <strong>personal institutional-style research tool</strong> for desk analysis.
+        It is <strong>not investment advice</strong>, not a brokerage, and not affiliated with Bloomberg L.P.
+        Continue only if you understand the limits below.
+      </p>
+      <ul class="points">
+        <li>
+          <strong>Not investment advice.</strong> Pressure, heat, and disruption figures are open-data
+          heuristics for research context — not predictions, signals, or recommendations to buy or sell.
+        </li>
+        <li>
+          <strong>Open-source / delayed data.</strong> Quotes and overlays may be free-tier, delayed,
+          cached, or stubbed when keys are absent. Treat freshness badges as authoritative.
+        </li>
+        <li>
+          <strong>No brokerage.</strong> There is no order routing, custody, or account linkage. PORT is a
+          local notepad only.
+        </li>
+        <li>
+          <strong>Your keys stay local.</strong> Provider credentials are stored only under your protected
+          user data folder — never inside the installer package.
+        </li>
+      </ul>
+
+      <h2>Estimated system requirements (Windows x64)</h2>
+      <table class="specs" aria-label="Minimum and recommended hardware">
+        <thead>
+          <tr>
+            <th></th>
+            <th>Minimum</th>
+            <th>Recommended</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>CPU</td>
+            <td>4c/8t modern (Intel 10th+ / Ryzen 5)</td>
+            <td>8c+ with good single-thread</td>
+          </tr>
+          <tr>
+            <td>RAM</td>
+            <td>8 GB</td>
+            <td>16 GB</td>
+          </tr>
+          <tr>
+            <td>GPU</td>
+            <td>Integrated OK for UI</td>
+            <td>NVIDIA GTX 1650+ / RTX for maps / AIR</td>
+          </tr>
+          <tr>
+            <td>Disk</td>
+            <td>~500 MB + cache</td>
+            <td>SSD</td>
+          </tr>
+          <tr>
+            <td>OS</td>
+            <td>Windows 10 64-bit</td>
+            <td>Windows 11</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="actions">
+        <button class="primary" type="button" id="accept">Accept &amp; continue</button>
+      </div>
+      <p class="note" id="pathNote"></p>
+      <p class="status" id="status"></p>
+    </main>
+    <script>
+      const api = window.castleDesktop;
+      const status = document.getElementById("status");
+      const pathNote = document.getElementById("pathNote");
+      const btn = document.getElementById("accept");
+      if (api?.userDataPath) {
+        pathNote.textContent =
+          "Acceptance is recorded once under: " +
+          api.userDataPath +
+          "\\disclaimer.json (survives updates; never committed).";
+      }
+      btn.addEventListener("click", async () => {
+        btn.disabled = true;
+        status.className = "status";
+        status.textContent = "Recording acceptance…";
+        try {
+          const res = await api.acceptDisclaimer();
+          if (!res?.ok) throw new Error(res?.error || "accept failed");
+          status.textContent = "Accepted. Continuing setup…";
+        } catch (err) {
+          btn.disabled = false;
+          status.className = "status err";
+          status.textContent = String(err?.message || err);
+        }
+      });
+    </script>
+  </body>
+</html>
