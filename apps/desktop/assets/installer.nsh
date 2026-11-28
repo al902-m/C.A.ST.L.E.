@@ -52,20 +52,20 @@ Var castleDeleteAppData
   ${EndIf}
 
   ; UninstallString is typically: "C:\...\Uninstall C.A.S.T.L.E..exe" /currentuser
-  ; Extract the quoted executable path when present.
+  ; Extract the quoted executable path when present (no LogicLib loops — safer in macros).
   ${If} $castleUninstExe != ""
     StrCpy $R2 $castleUninstExe 1
     ${If} $R2 == '"'
       StrCpy $R3 $castleUninstExe "" 1
+      ; Truncate at first closing quote by scanning with StrCpy length
       StrCpy $R4 0
-      ${Do}
+      castle_quote_scan:
         StrCpy $R5 $R3 1 $R4
-        ${If} $R5 == '"'
-          ${OrIf} $R5 == ""
-          ${Break}
-        ${EndIf}
+        StrCmp $R5 "" castle_quote_done
+        StrCmp $R5 '"' castle_quote_done
         IntOp $R4 $R4 + 1
-      ${Loop}
+        Goto castle_quote_scan
+      castle_quote_done:
       StrCpy $castleUninstExe $R3 $R4
     ${EndIf}
   ${EndIf}
@@ -118,7 +118,10 @@ Var castleDeleteAppData
     Goto castle_custom_init_done
   ${EndIf}
 
-  MessageBox MB_YESNOCANCEL|MB_ICONQUESTION "C.A.S.T.L.E. is already installed.$\r$\n$\r$\nYes = Update (keep API keys and prefs in AppData)$\r$\nNo = Remove / uninstall (delete AppData)$\r$\nCancel = Remove + Reinstall (replace files; keep AppData)" /SD IDYES IDYES castle_choice_update IDNO castle_choice_remove IDCANCEL castle_choice_reinstall
+  ; NSIS MessageBox allows at most two return/label pairs — Cancel falls through.
+  MessageBox MB_YESNOCANCEL|MB_ICONQUESTION "C.A.S.T.L.E. is already installed.$\r$\n$\r$\nYes = Update (keep API keys and prefs in AppData)$\r$\nNo = Remove / uninstall (delete AppData)$\r$\nCancel = Remove + Reinstall (replace files; keep AppData)" /SD IDYES IDYES castle_choice_update IDNO castle_choice_remove
+  ; Cancel = Remove + Reinstall (keep userData; program files replaced below)
+  Goto castle_custom_init_done
 
   castle_choice_update:
     ; Default upgrade path — uninstallOldVersion later passes --updated (keeps userData)
@@ -128,11 +131,6 @@ Var castleDeleteAppData
     !insertmacro castleRunExistingUninstaller "1"
     !insertmacro castleWipeUserData
     !insertmacro quitSuccess
-
-  castle_choice_reinstall:
-    ; Same data policy as Update (keep userData). Program files are replaced
-    ; by the normal install section (uninstallOldVersion + fresh copy).
-    Goto castle_custom_init_done
 
   castle_custom_init_done:
 !macroend
