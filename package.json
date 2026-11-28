@@ -1,0 +1,18 @@
+{
+  "name": "castle",
+  "version": "0.1.0",
+  "private": true,
+  "description": "C.A.S.T.L.E. — personal financial workstation monorepo",
+  "workspaces": [
+    "apps/web",
+    "packages/shared"
+  ],
+  "scripts": {
+    "dev": "bash scripts/dev.sh",
+    "dev:api": "bash scripts/dev-api.sh",
+    "dev:web": "npm run dev --workspace=@castle/web",
+    "smoke": "bash scripts/smoke.sh",
+    "check-secrets": "bash scripts/check-secrets.sh",
+    "sync-env": "bash scripts/sync-env-from-process.sh"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CASTLEMnemonics",
+  "description": "C.A.S.T.L.E. command mnemonics shared by web and API",
+  "type": "object",
+  "properties": {
+    "mnemonics": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["CMD", "WL", "GP", "DES", "FA", "MACRO", "NEWS"]
+      }
+    },
+    "aliases": {
+      "type": "object",
+      "additionalProperties": { "type": "string" },
+      "examples": [{ "G": "GP", "D": "DES", "N": "NEWS", "CN": "NEWS", "ECO": "MACRO", "H": "CMD", "HELP": "CMD" }]
+    }
+  }
+}
