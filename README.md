@@ -2,18 +2,24 @@
 
 Personal financial workstation (Bloomberg-*style* interaction model — **not** Bloomberg-branded).
 
-**Phase:** 1–6 — MVP widgets (WL / GP / FA·DES / MACRO / NEWS), expansion modules (HAZ / WX / AIS / AIR / CRYPTO), and desk tools (EQS / COMP / PORT).
+**Phase:** 1–7 — MVP widgets, expansion modules, desk tools, and **desktop** (Electron) packaging.
 
 ## Layout
 
 ```text
 apps/web/          Next.js App Router (Phase 3+ terminal shell)
 apps/api/          FastAPI + SQLite TTL cache + providers
+apps/desktop/      Electron shell — tray/window title C.A.S.T.L.E.
 packages/shared/   Shared mnemonics + API types
 data/cache/        SQLite DB (gitignored)
 docker-compose.yml web + api
 .env.example       All provider env vars (empty)
+scripts/desktop.*  One-app desktop launchers (Windows / Unix)
 ```
+
+## Why Electron (not Tauri)
+
+**Electron** wraps the existing Node/Next UI and spawns the Python FastAPI sidecar with ordinary `child_process` — no Rust toolchain on Al’s Windows box, and secrets stay in process env / gitignored `.env` the same way as Compose. Tauri would be leaner long-term but adds Rust + sidecar packaging overhead for little gain on a personal workstation that already depends on Node + Python.
 
 ## Full-stack merge order
 
@@ -25,15 +31,72 @@ Merge open PRs **bottom-up** onto `main` (each branch stacks on the previous pha
 | 2 | [#2](https://github.com/al902-m/C.A.ST.L.E./pull/2) | `cursor/castle-phase3-shell-759b` | cmdk + dockview shell |
 | 3 | [#4](https://github.com/al902-m/C.A.ST.L.E./pull/4) | `cursor/castle-phase4-widgets-4f5c` | Widget polish + GP bars |
 | 4 | [#5](https://github.com/al902-m/C.A.ST.L.E./pull/5) | `cursor/castle-phase5-modules-5d65` | HAZ / WX / AIS / AIR / CRYPTO |
-| 5 | *(this PR)* | `cursor/castle-phase6-desk-tools-b84b` | EQS / COMP / PORT desk tools |
+| 5 | [#6](https://github.com/al902-m/C.A.ST.L.E./pull/6) | `cursor/castle-phase6-desk-tools-b84b` | EQS / COMP / PORT desk tools |
+| 6 | *(this PR)* | `cursor/castle-phase7-desktop-2ffc` | Electron desktop + sidecars |
 
-After each merge, rebase or retarget the next PR onto updated `main` if GitHub reports conflicts. Do **not** merge Phase 6 before Phase 5.
+After each merge, rebase or retarget the next PR onto updated `main` if GitHub reports conflicts. Do **not** merge Phase 7 before Phase 6.
 
-## Quick start (local, no Docker)
+## Desktop app (recommended daily driver)
+
+Feels like one app: Electron window + tray titled **C.A.S.T.L.E.** starts local FastAPI and Next.js as child processes and loads `http://127.0.0.1:3000` (API at `http://127.0.0.1:8000`).
+
+### Prerequisites
+
+- **Node.js 20+** and **npm**
+- **Python 3.11+** (API sidecar / venv)
+- Repo-root `.env` from `.env.example` (never commit `.env`)
+
+### Windows (Al)
+
+```bat
+copy .env.example .env
+REM edit .env with your keys — never commit it
+npm install
+scripts\desktop.cmd
+```
+
+Or PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+# edit .env
+npm install
+.\scripts\desktop.ps1
+```
+
+Optional faster UI (production Next build before Electron):
+
+```powershell
+$env:CASTLE_DESKTOP_BUILD='1'
+.\scripts\desktop.ps1
+```
+
+Close the window to keep the app in the tray; use tray **Quit C.A.S.T.L.E.** to stop API + web sidecars.
+
+### Linux / macOS
+
+```bash
+cp .env.example .env   # fill keys; never commit
+npm install
+bash scripts/desktop.sh
+# optional: CASTLE_DESKTOP_BUILD=1 bash scripts/desktop.sh
+```
+
+### Desktop vs Docker Compose
+
+| Mode | When to use | How |
+| --- | --- | --- |
+| **Desktop (Electron)** | Daily personal workstation on the machine | `scripts\desktop.cmd` (Windows) or `bash scripts/desktop.sh` |
+| **Docker Compose** | Isolated containers / server-style bring-up | `docker compose up --build` |
+| **Dev scripts** | Iterate on API/web without Electron | `bash scripts/dev.sh` |
+
+All three read the same gitignored `.env` / host secrets. Desktop and Compose both point the UI at the local API (`NEXT_PUBLIC_API_URL=http://localhost:8000`). Do not weaken secrets handling for desktop — never commit `.env`, and use `scripts/check-secrets.sh` (SET/MISSING only).
+
+## Quick start (local, no Docker / no Electron)
 
 ```bash
 cp .env.example .env   # fill keys when ready; stubs work without them
-npm install            # web workspace
+npm install            # web + desktop workspaces
 bash scripts/dev-api.sh &
 npm run dev --workspace=@castle/web
 # or: bash scripts/dev.sh
@@ -90,7 +153,7 @@ bash scripts/check-secrets.sh          # prints SET/MISSING only (never values)
 bash scripts/sync-env-from-process.sh  # writes gitignored .env from process env
 ```
 
-`docker compose` also passes `ALPACA_*` / `FMP_*` / `FINNHUB_*` / `FRED_*` / `SEC_USER_AGENT` from the host process environment (no committed secrets required).
+`docker compose` also passes `ALPACA_*` / `FMP_*` / `FINNHUB_*` / `FRED_*` / `SEC_USER_AGENT` from the host process environment (no committed secrets required). Desktop Electron inherits the same rules (loads `.env` into child processes only; never logs secret values).
 
 Signup links: project **castle-api-keys** sheet.
 

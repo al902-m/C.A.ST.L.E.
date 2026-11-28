@@ -1,0 +1,14 @@
+{
+  "name": "@castle/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "C.A.S.T.L.E. Electron desktop shell (wraps local web + API)",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "desktop": "electron ."
+  },
+  "dependencies": {
+    "electron": "^33.2.1"
+  }
+}

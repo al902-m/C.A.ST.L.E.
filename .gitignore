@@ -24,6 +24,12 @@ out/
 dist/
 *.tsbuildinfo
 
+# Electron / desktop
+apps/desktop/dist/
+apps/desktop/out/
+*.AppImage
+*.dmg
+
 # Cache / data
 data/cache/*.db
 data/cache/*.db-*
