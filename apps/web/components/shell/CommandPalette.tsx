@@ -2,6 +2,7 @@
 
 import { Command } from "cmdk";
 import {
+  EXPANSION_MNEMONICS,
   MNEMONIC_LABELS,
   MNEMONICS,
   parseCommand,
@@ -21,6 +22,12 @@ const SUGGESTIONS: { value: string; label: string }[] = [
   { value: "ECO FEDFUNDS", label: "ECO FEDFUNDS — Fed funds (alias)" },
   { value: "NEWS", label: "NEWS — market headlines" },
   { value: "AAPL N", label: "AAPL N — news (alias)" },
+  { value: "HAZ", label: "HAZ — USGS / EONET / GDACS" },
+  { value: "WX", label: "WX — Open-Meteo weather" },
+  { value: "AIS", label: "AIS — maritime vessels" },
+  { value: "AIR", label: "AIR — ADS-B cargo filter" },
+  { value: "AIR ALL", label: "AIR ALL — all OpenSky in bbox" },
+  { value: "CRYPTO", label: "CRYPTO — CoinGecko spot" },
   { value: "CMD", label: "CMD — cheat sheet" },
   { value: "HELP", label: "HELP — cheat sheet (alias)" },
 ];
@@ -78,6 +85,26 @@ export function CommandPalette() {
 
   const parsed = useMemo(() => parseCommand(query), [query]);
 
+  const filteredSuggestions = useMemo(() => {
+    const q = query.trim().toUpperCase();
+    if (!q) return SUGGESTIONS;
+    return SUGGESTIONS.filter(
+      (s) => s.value.includes(q) || s.label.toUpperCase().includes(q),
+    );
+  }, [query]);
+
+  const filteredMnemonics = useMemo(() => {
+    const q = query.trim().toUpperCase();
+    const list = MNEMONICS.filter((m) => m !== "CMD");
+    if (!q) return list;
+    return list.filter(
+      (m) =>
+        m.startsWith(q) ||
+        MNEMONIC_LABELS[m].toUpperCase().includes(q) ||
+        q.startsWith(m),
+    );
+  }, [query]);
+
   const run = useCallback(
     (raw: string) => {
       const p = parseCommand(raw);
@@ -91,7 +118,6 @@ export function CommandPalette() {
 
       if (p.ticker && !p.mnemonic) {
         addToWatchlist(p.ticker);
-        // bare ticker → keep palette open with suggestions conceptually by focusing DES
         focusPanel("DES", p.ticker);
         setCmdOpen(false);
         return;
@@ -136,7 +162,7 @@ export function CommandPalette() {
           <Command.Input
             value={query}
             onValueChange={setQuery}
-            placeholder={`${activeTicker} GP · / or ⌘K`}
+            placeholder={`${activeTicker} GP · HAZ · WX · AIS · AIR · CRYPTO`}
             className="flex-1 bg-transparent outline-none py-3 text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
             autoFocus
           />
@@ -145,7 +171,7 @@ export function CommandPalette() {
 
         <Command.List className="max-h-80 overflow-auto p-1">
           <Command.Empty className="px-3 py-4 text-[var(--text-muted)] text-xs">
-            Type a mnemonic — e.g. AAPL GP, WL, MACRO CPIAUCSL
+            Type a mnemonic — e.g. AAPL GP, HAZ, WX, AIS, AIR, CRYPTO
           </Command.Empty>
 
           {parsed.ticker && !parsed.mnemonic && (
@@ -182,21 +208,34 @@ export function CommandPalette() {
           )}
 
           <Command.Group heading="Mnemonics">
-            {MNEMONICS.filter((m) => m !== "CMD").map((m) => (
+            {filteredMnemonics.map((m) => (
               <Command.Item
                 key={m}
                 value={m}
-                onSelect={() => run(m === "MACRO" ? "MACRO CPIAUCSL" : m)}
+                onSelect={() =>
+                  run(
+                    m === "MACRO"
+                      ? "MACRO CPIAUCSL"
+                      : m === "CRYPTO"
+                        ? "CRYPTO"
+                        : m,
+                  )
+                }
                 className="castle-cmd-item"
               >
                 <span className="text-[var(--accent-amber)] w-14 inline-block">{m}</span>
                 <span className="text-[var(--text-muted)]">{MNEMONIC_LABELS[m]}</span>
+                {(EXPANSION_MNEMONICS as readonly string[]).includes(m) && (
+                  <span className="ml-auto text-[9px] tracking-wider text-[var(--text-muted)]">
+                    P5
+                  </span>
+                )}
               </Command.Item>
             ))}
           </Command.Group>
 
           <Command.Group heading="Examples">
-            {SUGGESTIONS.map((s) => (
+            {filteredSuggestions.map((s) => (
               <Command.Item
                 key={s.value}
                 value={s.value}

@@ -1,5 +1,18 @@
 /** C.A.S.T.L.E. mnemonic codes (shared contract). */
-export const MNEMONICS = ["CMD", "WL", "GP", "DES", "FA", "MACRO", "NEWS"] as const;
+export const MNEMONICS = [
+  "CMD",
+  "WL",
+  "GP",
+  "DES",
+  "FA",
+  "MACRO",
+  "NEWS",
+  "HAZ",
+  "WX",
+  "AIS",
+  "AIR",
+  "CRYPTO",
+] as const;
 
 export type Mnemonic = (typeof MNEMONICS)[number];
 
@@ -11,6 +24,15 @@ export const MNEMONIC_ALIASES: Record<string, Mnemonic> = {
   ECO: "MACRO",
   H: "CMD",
   HELP: "CMD",
+  WEATHER: "WX",
+  HAZARD: "HAZ",
+  HAZARDS: "HAZ",
+  SHIP: "AIS",
+  VESSEL: "AIS",
+  ADSB: "AIR",
+  FLIGHT: "AIR",
+  XBT: "CRYPTO",
+  COIN: "CRYPTO",
 };
 
 export const MNEMONIC_LABELS: Record<Mnemonic, string> = {
@@ -21,7 +43,18 @@ export const MNEMONIC_LABELS: Record<Mnemonic, string> = {
   FA: "Fundamentals",
   MACRO: "Macro",
   NEWS: "News",
+  HAZ: "Hazards / disasters",
+  WX: "Weather",
+  AIS: "Maritime AIS",
+  AIR: "ADS-B / cargo",
+  CRYPTO: "Crypto spot",
 };
+
+/** Phase 1–4 equity/core modules (unchanged behaviour). */
+export const CORE_MNEMONICS = ["CMD", "WL", "GP", "DES", "FA", "MACRO", "NEWS"] as const;
+
+/** Phase 5+ expansion modules (plan §11). */
+export const EXPANSION_MNEMONICS = ["HAZ", "WX", "AIS", "AIR", "CRYPTO"] as const;
 
 export function resolveMnemonic(token: string): Mnemonic | null {
   const upper = token.trim().toUpperCase();
@@ -40,7 +73,7 @@ export type ParsedCommand = {
 
 const TICKER_RE = /^[A-Z][A-Z0-9.\-]{0,11}$/;
 
-/** Parse `TICKER FN` / global mnemonic grammar (plan §6). */
+/** Parse `TICKER FN` / global mnemonic grammar (plan §6 + §11). */
 export function parseCommand(input: string): ParsedCommand {
   const raw = input.trim();
   if (!raw) {
@@ -50,7 +83,7 @@ export function parseCommand(input: string): ParsedCommand {
   const first = tokens[0] ?? "";
   const firstMnemonic = resolveMnemonic(first);
 
-  // Leading mnemonic: WL / MACRO CPIAUCSL / GP / DES / HELP …
+  // Leading mnemonic: WL / MACRO CPIAUCSL / GP / DES / HELP / HAZ …
   if (firstMnemonic) {
     return { ticker: null, mnemonic: firstMnemonic, args: tokens.slice(1), raw };
   }

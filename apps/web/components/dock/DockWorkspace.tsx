@@ -15,6 +15,11 @@ import { DesPanel } from "@/components/panels/DesPanel";
 import { FaPanel } from "@/components/panels/FaPanel";
 import { NewsPanel } from "@/components/panels/NewsPanel";
 import { MacroPanel } from "@/components/panels/MacroPanel";
+import { HazardsPanel } from "@/components/panels/HazardsPanel";
+import { WeatherPanel } from "@/components/panels/WeatherPanel";
+import { AisPanel } from "@/components/panels/AisPanel";
+import { AirPanel } from "@/components/panels/AirPanel";
+import { CryptoPanel } from "@/components/panels/CryptoPanel";
 import { applyDefaultLayout, loadLayout, saveLayout } from "./layoutPersistence";
 
 export function DockWorkspace() {
@@ -29,6 +34,11 @@ export function DockWorkspace() {
       fa: FaPanel,
       news: NewsPanel,
       macro: MacroPanel,
+      haz: HazardsPanel,
+      wx: WeatherPanel,
+      ais: AisPanel,
+      air: AirPanel,
+      crypto: CryptoPanel,
       // fallback empty
       empty: (_props: IDockviewPanelProps) => (
         <div className="p-3 font-mono text-xs text-[var(--text-muted)]">Empty pane</div>

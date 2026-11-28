@@ -2,7 +2,20 @@
 
 from __future__ import annotations
 
-MNEMONICS = ("CMD", "WL", "GP", "DES", "FA", "MACRO", "NEWS")
+MNEMONICS = (
+    "CMD",
+    "WL",
+    "GP",
+    "DES",
+    "FA",
+    "MACRO",
+    "NEWS",
+    "HAZ",
+    "WX",
+    "AIS",
+    "AIR",
+    "CRYPTO",
+)
 
 MNEMONIC_ALIASES = {
     "G": "GP",
@@ -12,6 +25,15 @@ MNEMONIC_ALIASES = {
     "ECO": "MACRO",
     "H": "CMD",
     "HELP": "CMD",
+    "WEATHER": "WX",
+    "HAZARD": "HAZ",
+    "HAZARDS": "HAZ",
+    "SHIP": "AIS",
+    "VESSEL": "AIS",
+    "ADSB": "AIR",
+    "FLIGHT": "AIR",
+    "XBT": "CRYPTO",
+    "COIN": "CRYPTO",
 }
 
 

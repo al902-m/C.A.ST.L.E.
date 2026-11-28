@@ -1,10 +1,15 @@
 import type {
+  AirResponse,
+  AisResponse,
   BarsResponse,
+  CryptoResponse,
   FundamentalsResponse,
+  HazardsResponse,
   MacroSeriesResponse,
   NewsResponse,
   ProviderStatusResponse,
   QuoteResponse,
+  WeatherResponse,
   YieldCurveResponse,
 } from "@castle/shared";
 
@@ -51,6 +56,35 @@ export function fetchYieldCurve() {
 
 export function fetchProviderStatus() {
   return getJson<ProviderStatusResponse>("/v1/provider-status");
+}
+
+export function fetchHazards() {
+  return getJson<HazardsResponse>("/v1/hazards");
+}
+
+export function fetchWeather(lat?: number, lon?: number) {
+  const params = new URLSearchParams();
+  if (lat != null) params.set("lat", String(lat));
+  if (lon != null) params.set("lon", String(lon));
+  const q = params.toString();
+  return getJson<WeatherResponse>(`/v1/weather${q ? `?${q}` : ""}`);
+}
+
+export function fetchAis(bbox?: string | null) {
+  const q = bbox ? `?bbox=${encodeURIComponent(bbox)}` : "";
+  return getJson<AisResponse>(`/v1/ais${q}`);
+}
+
+export function fetchAir(bbox?: string | null, cargo = true) {
+  const params = new URLSearchParams();
+  if (bbox) params.set("bbox", bbox);
+  params.set("cargo", cargo ? "true" : "false");
+  return getJson<AirResponse>(`/v1/air?${params.toString()}`);
+}
+
+export function fetchCrypto(ids?: string | null) {
+  const q = ids ? `?ids=${encodeURIComponent(ids)}` : "";
+  return getJson<CryptoResponse>(`/v1/crypto${q}`);
 }
 
 export function wsQuotesUrl(tickers: string[]): string {

@@ -42,6 +42,8 @@ class Settings(BaseSettings):
     sec_user_agent: str = "C.A.S.T.L.E. Personal contact@example.com"
     twelvedata_api_key: str = ""
     openfigi_api_key: str = ""
+    # Phase 5 — AIS primary (never log/print value)
+    aisstream_api_key: str = ""
 
     cache_db_path: str = "data/cache/castle.db"
     api_host: str = "0.0.0.0"
@@ -49,7 +51,7 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3000"
     fmp_daily_budget: int = 250
 
-    # TTL defaults (seconds) from plan §4.3
+    # TTL defaults (seconds) from plan §4.3 + Phase 5 namespaces
     ttl_quote: int = 30
     ttl_bars_intraday: int = 120
     ttl_bars_daily: int = 21600
@@ -57,6 +59,11 @@ class Settings(BaseSettings):
     ttl_news: int = 600
     ttl_macro: int = 21600
     ttl_figi: int = 604800
+    ttl_hazards: int = 600
+    ttl_weather: int = 900
+    ttl_ais: int = 60
+    ttl_air: int = 30
+    ttl_crypto: int = 60
 
     @property
     def cors_origin_list(self) -> list[str]:
@@ -85,6 +92,10 @@ class Settings(BaseSettings):
     @property
     def openfigi_configured(self) -> bool:
         return bool(self.openfigi_api_key)
+
+    @property
+    def aisstream_configured(self) -> bool:
+        return bool(self.aisstream_api_key)
 
     def ensure_cache_dir(self) -> Path:
         path = Path(self.cache_db_path)

@@ -148,3 +148,101 @@ export interface ProviderStatusResponse {
   stream_mode: DataMode;
   cache_path: string;
 }
+
+/* ── Phase 5 expansion envelopes (plan §11) ─────────────────────────────── */
+
+export interface HazardEvent {
+  id: string;
+  source: "usgs" | "eonet" | "gdacs" | string;
+  category: string;
+  title: string;
+  severity: string | null;
+  lat: number | null;
+  lon: number | null;
+  occurred_at: string | null;
+  url: string | null;
+  summary: string | null;
+}
+
+export interface HazardsResponse {
+  events: HazardEvent[];
+  meta: ProviderMeta;
+}
+
+export interface WeatherCurrent {
+  temperature_c: number | null;
+  wind_speed_kmh: number | null;
+  weather_code: number | null;
+  weather_label: string | null;
+  humidity_pct: number | null;
+  observed_at: string | null;
+}
+
+export interface WeatherHourly {
+  time: string;
+  temperature_c: number | null;
+  precipitation_mm: number | null;
+  weather_code: number | null;
+}
+
+export interface WeatherResponse {
+  lat: number;
+  lon: number;
+  location_label: string | null;
+  current: WeatherCurrent;
+  hourly: WeatherHourly[];
+  alerts: { event: string; headline: string | null; ends: string | null }[];
+  meta: ProviderMeta;
+}
+
+export interface AisVessel {
+  mmsi: string;
+  name: string | null;
+  lat: number | null;
+  lon: number | null;
+  sog: number | null;
+  cog: number | null;
+  heading: number | null;
+  ship_type: string | null;
+  seen_at: string | null;
+}
+
+export interface AisResponse {
+  bbox: [number, number, number, number];
+  vessels: AisVessel[];
+  meta: ProviderMeta;
+}
+
+export interface AirAircraft {
+  icao24: string;
+  callsign: string | null;
+  origin_country: string | null;
+  lat: number | null;
+  lon: number | null;
+  altitude_m: number | null;
+  velocity_ms: number | null;
+  heading: number | null;
+  on_ground: boolean | null;
+  cargo: boolean;
+}
+
+export interface AirResponse {
+  bbox: [number, number, number, number] | null;
+  filter: "all" | "cargo";
+  aircraft: AirAircraft[];
+  meta: ProviderMeta;
+}
+
+export interface CryptoQuote {
+  id: string;
+  symbol: string;
+  name: string;
+  price_usd: number | null;
+  change_24h_pct: number | null;
+  market_cap_usd: number | null;
+}
+
+export interface CryptoResponse {
+  quotes: CryptoQuote[];
+  meta: ProviderMeta;
+}

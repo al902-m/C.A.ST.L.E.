@@ -23,11 +23,17 @@ fi
 
 bash "${ROOT}/scripts/check-secrets.sh" || true
 
-if [[ ! -d "${ROOT}/.venv" ]]; then
-  python3 -m venv "${ROOT}/.venv"
-  # shellcheck disable=SC1091
-  source "${ROOT}/.venv/bin/activate"
-  pip install -r "${ROOT}/apps/api/requirements.txt"
+export PATH="${HOME}/.local/bin:${PATH}"
+
+if [[ ! -d "${ROOT}/.venv" ]] || [[ ! -x "${ROOT}/.venv/bin/python" ]]; then
+  if python3 -m venv "${ROOT}/.venv" 2>/dev/null && [[ -x "${ROOT}/.venv/bin/python" ]]; then
+    # shellcheck disable=SC1091
+    source "${ROOT}/.venv/bin/activate"
+    pip install -r "${ROOT}/apps/api/requirements.txt"
+  else
+    echo "dev-api: venv unavailable — using user/site packages" >&2
+    python3 -m pip install --user -r "${ROOT}/apps/api/requirements.txt" >/dev/null
+  fi
 else
   # shellcheck disable=SC1091
   source "${ROOT}/.venv/bin/activate"
