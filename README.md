@@ -84,6 +84,8 @@ powershell -File .\scripts\pack-win-resources.ps1
 npm run dist:win --workspace=@castle/desktop
 ```
 
+Release builds use basic anti-RE: **asar** pack, **no DevTools** in production, **no source maps**, minified UI + light-obfuscated Electron shell (`scripts/harden-desktop-release.mjs`). Override DevTools only with `CASTLE_DEVTOOLS=1` for local debugging of a packaged build.
+
 Linux cannot finalize NSIS (Wine `c0000135`); use GHA artifacts.
 
 ### Desktop vs Docker Compose

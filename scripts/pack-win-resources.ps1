@@ -28,6 +28,15 @@ if (-not (Test-Path $NextOut)) {
 }
 Copy-Item -Recurse -Force (Join-Path $NextOut "*") $WebOut
 
+# Anti-RE: drop any source maps from the static export
+Get-ChildItem -Path $WebOut -Recurse -Filter *.map -ErrorAction SilentlyContinue | Remove-Item -Force
+Get-ChildItem -Path $WebOut -Recurse -Include *.js,*.css,*.html -ErrorAction SilentlyContinue | ForEach-Object {
+  $text = Get-Content -Raw -Path $_.FullName
+  $next = [regex]::Replace($text, '//# sourceMappingURL=.*', '')
+  $next = [regex]::Replace($next, '/\*# sourceMappingURL=.*?\*/', '')
+  if ($next -ne $text) { Set-Content -Path $_.FullName -Value $next -NoNewline }
+}
+
 # --- API sources ---
 Write-Host "Copying FastAPI app..."
 Copy-Item -Recurse -Force (Join-Path $Root "apps\api\app") (Join-Path $ApiOut "app")

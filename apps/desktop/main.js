@@ -26,6 +26,10 @@ const {
 } = require("./sidecar");
 const { setupAutoUpdater } = require("./updater");
 const { createAudioMixer } = require("./audio");
+const {
+  hardenedWebPreferences,
+  installDevToolsGuards,
+} = require("./harden");
 
 const PRODUCT = "C.A.S.T.L.E.";
 
@@ -56,14 +60,11 @@ function createWindow(webUrl) {
     backgroundColor: "#0A0A0C",
     icon,
     autoHideMenuBar: true,
-    webPreferences: {
+    webPreferences: hardenedWebPreferences({
       preload: path.join(__dirname, "preload.js"),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
       partition: "persist:castle",
       additionalArguments: [`--castle-user-data=${app.getPath("userData")}`],
-    },
+    }),
   });
 
   mainWindow.setTitle(PRODUCT);
@@ -101,13 +102,10 @@ function createFirstRunWindow() {
     backgroundColor: "#0A0A0C",
     icon,
     autoHideMenuBar: true,
-    webPreferences: {
+    webPreferences: hardenedWebPreferences({
       preload: path.join(__dirname, "preload.js"),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
       additionalArguments: [`--castle-user-data=${app.getPath("userData")}`],
-    },
+    }),
   });
   win.setTitle(`${PRODUCT} — Setup`);
   win.loadFile(path.join(__dirname, "first-run.html"));
@@ -200,6 +198,8 @@ async function boot() {
 
   await app.whenReady();
   app.setName(PRODUCT);
+  // Packaged: DevTools off + block F12 / Inspect (CASTLE_DEVTOOLS=1 to override)
+  installDevToolsGuards();
 
   process.env.CASTLE_USER_DATA = app.getPath("userData");
   if (app.isPackaged) process.env.CASTLE_PACKAGED = "1";

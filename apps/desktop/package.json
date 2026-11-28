@@ -8,16 +8,19 @@
   "scripts": {
     "start": "electron .",
     "desktop": "electron .",
-    "dist:win": "electron-builder --win --x64 -c.win.signAndEditExecutable=false",
-    "dist:win:dir": "electron-builder --win --x64 --dir -c.win.signAndEditExecutable=false",
-    "pack": "electron-builder --win --x64 --dir"
+    "harden": "node ../../scripts/harden-desktop-release.mjs",
+    "dist:win": "node ../../scripts/harden-desktop-release.mjs && electron-builder --project .hardened --win --x64 -c.win.signAndEditExecutable=false",
+    "dist:win:dir": "node ../../scripts/harden-desktop-release.mjs && electron-builder --project .hardened --win --x64 --dir -c.win.signAndEditExecutable=false",
+    "pack": "node ../../scripts/harden-desktop-release.mjs && electron-builder --project .hardened --win --x64 --dir"
   },
   "dependencies": {
     "electron-updater": "6.3.9"
   },
   "devDependencies": {
     "electron": "33.4.11",
-    "electron-builder": "25.1.8"
+    "electron-builder": "25.1.8",
+    "javascript-obfuscator": "^4.1.1",
+    "terser": "^5.37.0"
   },
   "build": {
     "appId": "com.castle.workstation",
@@ -27,8 +30,9 @@
     "npmRebuild": false,
     "nodeGypRebuild": false,
     "buildDependenciesFromSource": false,
+    "compression": "maximum",
     "directories": {
-      "output": "dist",
+      "output": "../dist",
       "buildResources": "assets"
     },
     "files": [
@@ -38,35 +42,42 @@
       "paths.js",
       "updater.js",
       "audio.js",
+      "harden.js",
       "static-server.js",
       "first-run.html",
       "assets/**/*",
-      "package.json"
+      "package.json",
+      "!**/*.map",
+      "!**/*.ts",
+      "!**/*.md"
     ],
     "extraResources": [
       {
-        "from": "resources-build/web",
+        "from": "../resources-build/web",
         "to": "web",
         "filter": [
-          "**/*"
+          "**/*",
+          "!**/*.map"
         ]
       },
       {
-        "from": "resources-build/api",
+        "from": "../resources-build/api",
         "to": "api",
         "filter": [
-          "**/*"
+          "**/*",
+          "!**/*.map",
+          "!**/__pycache__/**"
         ]
       },
       {
-        "from": "resources-build/python",
+        "from": "../resources-build/python",
         "to": "python",
         "filter": [
           "**/*"
         ]
       },
       {
-        "from": "resources-build/pack-meta.txt",
+        "from": "../resources-build/pack-meta.txt",
         "to": "pack-meta.txt"
       }
     ],
@@ -112,6 +123,7 @@
         "releaseType": "release"
       }
     ],
-    "asar": true
+    "asar": true,
+    "asarUnpack": []
   }
 }
