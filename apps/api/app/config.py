@@ -6,11 +6,32 @@ from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+def _candidate_env_files() -> tuple[str, ...]:
+    """Resolve .env paths from CWD and common monorepo roots (process env still wins)."""
+    here = Path(__file__).resolve()
+    roots = [
+        Path.cwd(),
+        here.parents[2],  # apps/
+        here.parents[3],  # repo root (…/apps/api/app/config.py)
+    ]
+    files: list[str] = []
+    for root in roots:
+        for name in (".env", "apps/api/.env"):
+            path = (root / name).resolve()
+            if path.is_file() and str(path) not in files:
+                files.append(str(path))
+    # Keep relative fallbacks for local UX even if missing (pydantic ignores absent files)
+    files.extend([".env", "apps/api/.env"])
+    return tuple(dict.fromkeys(files))
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=(".env", "apps/api/.env"),
+        env_file=_candidate_env_files(),
         env_file_encoding="utf-8",
         extra="ignore",
+        # OS / Compose-injected env vars override any .env file values
+        env_ignore_empty=True,
     )
 
     alpaca_api_key: str = ""

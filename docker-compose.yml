@@ -1,5 +1,7 @@
 name: castle
 
+# Provider keys: prefer host/Cloud Agent process env (passed through below).
+# Optionally also load a gitignored `.env` created by scripts/sync-env-from-process.sh.
 services:
   api:
     build:
@@ -11,10 +13,20 @@ services:
       - path: .env
         required: false
     environment:
-      CACHE_DB_PATH: /data/cache/castle.db
-      CORS_ORIGINS: http://localhost:3000,http://web:3000
+      CACHE_DB_PATH: ${CACHE_DB_PATH:-/data/cache/castle.db}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://web:3000}
       API_HOST: 0.0.0.0
       API_PORT: "8000"
+      FMP_DAILY_BUDGET: ${FMP_DAILY_BUDGET:-250}
+      # Pass-through so Compose inherits Cloud Agent / host secrets without committing .env
+      ALPACA_API_KEY: ${ALPACA_API_KEY:-}
+      ALPACA_API_SECRET: ${ALPACA_API_SECRET:-}
+      FMP_API_KEY: ${FMP_API_KEY:-}
+      FINNHUB_API_KEY: ${FINNHUB_API_KEY:-}
+      FRED_API_KEY: ${FRED_API_KEY:-}
+      SEC_USER_AGENT: ${SEC_USER_AGENT:-C.A.S.T.L.E. Personal contact@example.com}
+      TWELVEDATA_API_KEY: ${TWELVEDATA_API_KEY:-}
+      OPENFIGI_API_KEY: ${OPENFIGI_API_KEY:-}
     volumes:
       - ./data/cache:/data/cache
     healthcheck:
@@ -31,7 +43,7 @@ services:
     ports:
       - "3000:3000"
     environment:
-      NEXT_PUBLIC_API_URL: http://localhost:8000
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
       API_INTERNAL_URL: http://api:8000
     depends_on:
       api:

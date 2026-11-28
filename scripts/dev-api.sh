@@ -7,12 +7,21 @@ export PYTHONPATH="${ROOT}/apps/api${PYTHONPATH:+:$PYTHONPATH}"
 export CACHE_DB_PATH="${CACHE_DB_PATH:-${ROOT}/data/cache/castle.db}"
 export CORS_ORIGINS="${CORS_ORIGINS:-http://localhost:3000}"
 
+# If process env already has keys (Cloud Agent Secrets) but no .env yet, materialize one.
+if [[ ! -f "${ROOT}/.env" ]]; then
+  if [[ -n "${ALPACA_API_KEY:-}${FMP_API_KEY:-}${FINNHUB_API_KEY:-}${FRED_API_KEY:-}" ]]; then
+    bash "${ROOT}/scripts/sync-env-from-process.sh" || true
+  fi
+fi
+
 if [[ -f "${ROOT}/.env" ]]; then
   set -a
   # shellcheck disable=SC1091
   source "${ROOT}/.env"
   set +a
 fi
+
+bash "${ROOT}/scripts/check-secrets.sh" || true
 
 if [[ ! -d "${ROOT}/.venv" ]]; then
   python3 -m venv "${ROOT}/.venv"

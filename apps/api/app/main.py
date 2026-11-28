@@ -12,6 +12,8 @@ from app.routers import bars, fundamentals, health, macro, news, providers, quot
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    # Re-read env on each process start (uvicorn workers / Compose restarts)
+    get_settings.cache_clear()
     settings = get_settings()
     settings.ensure_cache_dir()
     get_cache()  # init SQLite schema

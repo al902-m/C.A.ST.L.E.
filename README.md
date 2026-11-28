@@ -63,9 +63,16 @@ Missing API keys → honest `meta.mode: "STUB"` / `provider-status` entries; end
 
 ## API keys
 
-Copy `.env.example` → `.env`. Signup links and required vars: see the project **castle-api-keys** sheet.
+Copy `.env.example` → `.env`, **or** inject via Cloud Agent Secrets / host env and sync:
 
-Still needed for live data:
+```bash
+bash scripts/check-secrets.sh          # prints SET/MISSING only (never values)
+bash scripts/sync-env-from-process.sh  # writes gitignored .env from process env
+```
+
+`docker compose` also passes `ALPACA_*` / `FMP_*` / `FINNHUB_*` / `FRED_*` / `SEC_USER_AGENT` from the host process environment (no committed secrets required).
+
+Signup links: project **castle-api-keys** sheet.
 
 | Env var | Purpose |
 | --- | --- |
@@ -77,7 +84,7 @@ Still needed for live data:
 | `TWELVEDATA_API_KEY` | Optional bars fallback |
 | `OPENFIGI_API_KEY` | Optional FIGI mapping |
 
-**Never commit secrets.**
+**Never commit secrets.** Phase 3 shell waits until required keys are SET on the worker and `/v1/provider-status` is not all stub.
 
 ## Providers
 
