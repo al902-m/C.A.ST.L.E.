@@ -5,6 +5,7 @@ Educational research desk only — not forecasts, not orders, not a bot.
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from app.cache.sqlite_cache import SQLiteTTLCache
@@ -62,7 +63,9 @@ def _ensemble(inputs: list[dict[str, Any]]) -> tuple[float, float]:
         return 0.0, 0.0
     wsum = sum(float(i["weight"]) for i in avail) or 1.0
     metric = _clamp(sum(float(i["value"]) * float(i["weight"]) for i in avail) / wsum)
-    confidence = _clamp(100.0 * (len(avail) / max(1, len(inputs))))
+    # Coverage alone maxes at ~85 — leave headroom so 100% conf is rare (desk authenticity)
+    coverage = len(avail) / max(1, len(inputs))
+    confidence = _clamp(85.0 * coverage)
     return metric, confidence
 
 
@@ -198,9 +201,10 @@ async def _category_threat(
             if str(e.get("severity") or "").lower()
             in ("red", "orange", "extreme", "critical", "high", "4", "5")
         )
-        haz_score = _clamp(len(haz_events) * 1.2 + haz_hot * 8.0)
+        # Log-saturate so a busy USGS day feed does not pin disruption at 100%
+        haz_score = _clamp(15.0 * math.log1p(len(haz_events)) + 8.0 * math.log1p(haz_hot))
         nat = [e for e in events if "NATURAL" in (e.get("category") or [])]
-        risk_score = _clamp(len(nat) * 10.0)
+        risk_score = _clamp(16.0 * math.log1p(len(nat)))
         heat = float(aware.get("score") or 0)
         inputs = [
             {

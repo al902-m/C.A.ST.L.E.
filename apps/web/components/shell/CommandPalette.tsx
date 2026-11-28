@@ -11,7 +11,7 @@ import {
   parseCommand,
   type Mnemonic,
 } from "@castle/shared";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { playDesktopCue } from "@/lib/desktopAudio";
 import { useShell } from "./ShellContext";
 
@@ -73,11 +73,18 @@ export function CommandPalette() {
   const { cmdOpen, setCmdOpen, activeTicker, focusPanel, addToWatchlist } = useShell();
   const [query, setQuery] = useState("");
   const [history, setHistory] = useState<string[]>([]);
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (cmdOpen) {
       setHistory(loadHistory());
       setQuery("");
+      // Defer focus past the opening keyup so the first typed glyph is not dropped
+      const id = window.setTimeout(() => {
+        inputRef.current?.focus();
+        inputRef.current?.select();
+      }, 0);
+      return () => window.clearTimeout(id);
     }
   }, [cmdOpen]);
 
@@ -183,6 +190,7 @@ export function CommandPalette() {
         <div className="flex items-center gap-2 px-3 border-b" style={{ borderColor: "var(--border-subtle)" }}>
           <span className="text-[var(--accent-amber)] animate-pulse">▶</span>
           <Command.Input
+            ref={inputRef}
             value={query}
             onValueChange={setQuery}
             placeholder={`${activeTicker} GP · EQS · COMP · PORT`}

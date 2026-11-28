@@ -59,7 +59,7 @@ export function HazardsPanel(_props: Props) {
       ) : (
         <div className="h-full flex flex-col font-mono text-xs min-h-0">
           <div
-            className="grid grid-cols-[48px_72px_1fr_48px_88px] gap-0 px-2 py-1 text-[10px] text-[var(--text-muted)] tracking-wider border-b shrink-0"
+            className="grid grid-cols-[52px_minmax(0,110px)_minmax(0,1fr)_48px_88px] gap-x-2 px-2 py-1 text-[10px] text-[var(--text-muted)] tracking-wider border-b shrink-0"
             style={{ borderColor: "var(--border-subtle)" }}
           >
             <span>SRC</span>
@@ -77,12 +77,14 @@ export function HazardsPanel(_props: Props) {
               }
               renderRow={(ev: HazardEvent) => (
                 <div
-                  className="grid grid-cols-[48px_72px_1fr_48px_88px] gap-0 px-2 py-1 border-b h-full items-center"
+                  className="grid grid-cols-[52px_minmax(0,110px)_minmax(0,1fr)_48px_88px] gap-x-2 px-2 py-1 border-b h-full items-center min-w-0"
                   style={{ borderColor: "var(--border-subtle)" }}
                 >
-                  <span className="text-[var(--accent-amber)] uppercase truncate">{ev.source}</span>
-                  <span className="text-[var(--text-muted)] truncate">{ev.category}</span>
-                  <span className="truncate pr-2" title={ev.title}>
+                  <span className="text-[var(--accent-amber)] uppercase truncate min-w-0">{ev.source}</span>
+                  <span className="text-[var(--text-muted)] truncate min-w-0" title={ev.category}>
+                    {ev.category}
+                  </span>
+                  <span className="truncate min-w-0" title={ev.title}>
                     {ev.url ? (
                       <a
                         href={ev.url}

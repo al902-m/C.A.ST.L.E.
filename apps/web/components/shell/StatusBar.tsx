@@ -21,6 +21,7 @@ export function TopStrip() {
     lastCacheHit,
     lastProvider,
     watchlist,
+    focusPanel,
   } = useShell();
   const [clock, setClock] = useState<string>("--:--:--");
 
@@ -109,30 +110,38 @@ export function TopStrip() {
           {activeTicker}
         </span>
         <nav className="hidden sm:flex items-center gap-1 text-[var(--text-muted)]">
-          {[
-            "DES",
-            "GP",
-            "FA",
-            "NEWS",
-            "WL",
-            "MACRO",
-            "HAZ",
-            "WX",
-            "AIS",
-            "AIR",
-            "CRYPTO",
-            "EQS",
-            "COMP",
-            "PORT",
-            "GEO",
-            "RISK",
-            "SOC",
-            "AWARE",
-            "THREAT",
-          ].map((m) => (
-            <span key={m} className="px-1">
+          {(
+            [
+              "DES",
+              "GP",
+              "FA",
+              "NEWS",
+              "WL",
+              "MACRO",
+              "HAZ",
+              "WX",
+              "AIS",
+              "AIR",
+              "CRYPTO",
+              "EQS",
+              "COMP",
+              "PORT",
+              "GEO",
+              "RISK",
+              "SOC",
+              "AWARE",
+              "THREAT",
+            ] as const
+          ).map((m) => (
+            <button
+              key={m}
+              type="button"
+              className="px-1 hover:text-[var(--accent-amber)]"
+              onClick={() => focusPanel(m, activeTicker)}
+              title={`Open ${m}`}
+            >
               {m}
-            </span>
+            </button>
           ))}
         </nav>
       </div>

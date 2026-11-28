@@ -131,12 +131,12 @@ export function SocPanel(props: Props) {
                           href={item.url}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-[var(--text-primary)] hover:text-[var(--accent-amber)] line-clamp-2 leading-snug"
+                          className="font-mono text-[var(--text-primary)] hover:text-[var(--accent-amber)] line-clamp-2 leading-snug"
                         >
                           {item.headline}
                         </a>
                       ) : (
-                        <span className="line-clamp-2 leading-snug">{item.headline}</span>
+                        <span className="font-mono line-clamp-2 leading-snug">{item.headline}</span>
                       )}
                       <div className="text-[10px] text-[var(--text-muted)] mt-0.5 tabular tracking-wide">
                         {[item.source, fmtTs(item.published_at)].filter(Boolean).join("  ·  ")}
