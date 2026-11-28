@@ -59,7 +59,7 @@ That’s it. Close the window to keep the tray; tray **Quit C.A.S.T.L.E.** stops
 
 **Social / threat (Phase 11 / #13):** `SOC` `AWARE` `THREAT`/`ASM` — public headline proxies + awareness heat + context pressure/disruption heuristics. Free/open sources only (Finnhub + public RSS + existing HAZ/AIS/RISK). No X API / no paid social. Cache-first, debounced, virtualized lists.
 
-**Pack harden (release / #10+#13):** `asar` + `compression: maximum` + Electron fuses; DevTools off when packaged (override `CASTLE_DEVTOOLS=1`); F12 / Ctrl+Shift+I|J|C|U blocked; Inspect context menu suppressed; no browser source maps; strip maps/TS from pack; terser minify main-process JS on `dist:win`. Raises the bar against easy source exposure — **not** military-grade.
+**Pack harden (release / #10+#13):** `asar` + `compression: maximum` + Electron fuses (`afterPack`); DevTools off when packaged (override `CASTLE_DEVTOOLS=1`); F12 / Ctrl+Shift+I|J|C|U blocked; Inspect context menu suppressed; no browser source maps; strip maps/TS from pack; terser minify main-process JS on `dist:win`. Raises the bar against easy source exposure — **not** military-grade.
 
 ### Publish an update
 
