@@ -19,6 +19,10 @@ export const MNEMONICS = [
   "CONFLICT",
   "RISK",
   "OVERLAP",
+  "SOC",
+  "AWARE",
+  "THREAT",
+  "ASM",
 ] as const;
 
 export type Mnemonic = (typeof MNEMONICS)[number];
@@ -78,6 +82,13 @@ export const MNEMONIC_ALIASES: Record<string, Mnemonic> = {
   WAR: "CONFLICT",
   OVERLAY: "RISK",
   OVERLAPS: "OVERLAP",
+  // Phase 11 — social / awareness / threat (X + ASM are aliases)
+  X: "SOC",
+  SOCIAL: "SOC",
+  HEAT: "AWARE",
+  AWARENESS: "AWARE",
+  ASSESS: "THREAT",
+  ASSESSMENT: "THREAT",
 };
 
 export const MNEMONIC_LABELS: Record<Mnemonic, string> = {
@@ -100,6 +111,10 @@ export const MNEMONIC_LABELS: Record<Mnemonic, string> = {
   CONFLICT: "Conflict (GEO alias)",
   RISK: "Risk overlap map",
   OVERLAP: "Overlap map (RISK alias)",
+  SOC: "Social headlines / discussion proxies",
+  AWARE: "Awareness heat index",
+  THREAT: "Threat / pressure assessment",
+  ASM: "Assessment (THREAT alias)",
 };
 
 /** Phase 1–4 equity/core modules (unchanged behaviour). */
@@ -113,6 +128,9 @@ export const DESK_MNEMONICS = ["EQS", "COMP", "PORT"] as const;
 
 /** Phase 8 risk overlays (disasters & conflict). */
 export const RISK_MNEMONICS = ["GEO", "CONFLICT", "RISK", "OVERLAP"] as const;
+
+/** Phase 11 social awareness + threat (free/open sources only). */
+export const SOCIAL_MNEMONICS = ["SOC", "AWARE", "THREAT", "ASM"] as const;
 
 export function resolveMnemonic(token: string): Mnemonic | null {
   const upper = token.trim().toUpperCase();

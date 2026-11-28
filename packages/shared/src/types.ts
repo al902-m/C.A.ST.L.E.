@@ -354,3 +354,99 @@ export interface RiskResponse {
   impact_strip: { label: string; tickers: string[] }[];
   meta: ProviderMeta;
 }
+
+/* ── Phase 11 social / awareness / threat (free & open sources) ─────────── */
+
+export type SocVectorId = "finnhub" | "rss" | "reddit" | "x";
+
+export interface SocVectorStatus {
+  id: SocVectorId;
+  label: string;
+  available: boolean;
+  mode: DataMode;
+  detail: string;
+  item_count: number;
+}
+
+export interface SocItem {
+  id: string;
+  headline: string;
+  source: string | null;
+  url: string | null;
+  published_at: string | null;
+  summary: string | null;
+  vector: SocVectorId;
+}
+
+export interface SocResponse {
+  ticker: string | null;
+  query: string;
+  items: SocItem[];
+  vectors: SocVectorStatus[];
+  meta: ProviderMeta;
+}
+
+export type AwareHeatLabel = "Quiet" | "Elevated" | "Hot" | "Extreme";
+
+export interface AwareInput {
+  id: string;
+  label: string;
+  value: number | null;
+  weight: number;
+  available: boolean;
+  detail: string;
+}
+
+export interface AwareResponse {
+  ticker: string | null;
+  query: string;
+  score: number;
+  heat: AwareHeatLabel;
+  velocity_1h: number;
+  velocity_24h: number;
+  sparkline: number[];
+  inputs: AwareInput[];
+  meta: ProviderMeta;
+}
+
+export type ThreatContext =
+  | "equity"
+  | "natural"
+  | "maritime"
+  | "geopolitical"
+  | "weather";
+
+export type ThreatMetricKind = "pressure" | "disruption" | "friction" | "stress" | "sensitivity";
+
+export interface ThreatWeight {
+  id: string;
+  label: string;
+  weight: number;
+  rationale: string;
+}
+
+export interface ThreatInput {
+  id: string;
+  label: string;
+  value: number | null;
+  weight: number;
+  available: boolean;
+  detail: string;
+}
+
+export interface ThreatResponse {
+  context: ThreatContext;
+  subject: string;
+  metric_kind: ThreatMetricKind;
+  /** Primary heuristic % (pressure / disruption / friction / …) — not a forecast. */
+  metric_pct: number;
+  /** Separate confidence in the ensemble given available inputs. */
+  confidence_pct: number;
+  /** up_pressure | down_pressure when equity; null otherwise */
+  direction: "up_pressure" | "down_pressure" | null;
+  summary: string;
+  inputs: ThreatInput[];
+  methodology: ThreatWeight[];
+  disclaimer: string;
+  meta: ProviderMeta;
+}
