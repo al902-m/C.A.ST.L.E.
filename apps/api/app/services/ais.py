@@ -49,13 +49,16 @@ async def get_ais(
     result = None
     if settings.aisstream_configured:
         result = await aisstream.fetch_vessels_snapshot(settings, bbox)
-        # If aisstream fails, fall through to Open Waters — never expose key
-        if result is None or result.mode == "UNAVAILABLE" or not (result.data.get("vessels") or []):
+        # Fall through to Open Waters only when aisstream is unavailable — never expose key.
+        # Keep provider=aisstream on a successful (even empty) WS snapshot so the
+        # primary path is observable when AISSTREAM_API_KEY is SET.
+        if result is None or result.mode == "UNAVAILABLE":
             fallback = await open_waters.fetch_vessels(bbox)
-            if result and result.mode == "UNAVAILABLE":
-                detail = f"{result.detail}; fallback {fallback.detail}"
-            else:
-                detail = f"aisstream empty; fallback {fallback.detail}"
+            detail = (
+                f"{result.detail}; fallback {fallback.detail}"
+                if result is not None
+                else f"aisstream unavailable; fallback {fallback.detail}"
+            )
             result = fallback
             result.detail = detail
     else:
