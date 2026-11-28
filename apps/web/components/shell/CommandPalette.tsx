@@ -1,0 +1,215 @@
+"use client";
+
+import { Command } from "cmdk";
+import {
+  MNEMONIC_LABELS,
+  MNEMONICS,
+  parseCommand,
+  type Mnemonic,
+} from "@castle/shared";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useShell } from "./ShellContext";
+
+const HISTORY_KEY = "castle.cmd.history.v1";
+const SUGGESTIONS: { value: string; label: string }[] = [
+  { value: "AAPL GP", label: "AAPL GP — price chart" },
+  { value: "AAPL DES", label: "AAPL DES — description" },
+  { value: "AAPL FA", label: "AAPL FA — fundamentals" },
+  { value: "AAPL NEWS", label: "AAPL NEWS — headlines" },
+  { value: "WL", label: "WL — watchlist" },
+  { value: "MACRO CPIAUCSL", label: "MACRO CPIAUCSL — CPI series" },
+  { value: "NEWS", label: "NEWS — market headlines" },
+  { value: "CMD", label: "CMD — cheat sheet" },
+];
+
+function loadHistory(): string[] {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function pushHistory(cmd: string): void {
+  const next = [cmd, ...loadHistory().filter((c) => c !== cmd)].slice(0, 12);
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+}
+
+export function CommandPalette() {
+  const { cmdOpen, setCmdOpen, activeTicker, focusPanel, addToWatchlist } = useShell();
+  const [query, setQuery] = useState("");
+  const [history, setHistory] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (cmdOpen) {
+      setHistory(loadHistory());
+      setQuery("");
+    }
+  }, [cmdOpen]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const metaK = (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k";
+      const slash =
+        e.key === "/" &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !(e.target instanceof HTMLInputElement) &&
+        !(e.target instanceof HTMLTextAreaElement) &&
+        !(e.target as HTMLElement | null)?.isContentEditable;
+
+      if (metaK || slash) {
+        e.preventDefault();
+        setCmdOpen(true);
+      } else if (e.key === "Escape" && cmdOpen) {
+        setCmdOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [cmdOpen, setCmdOpen]);
+
+  const parsed = useMemo(() => parseCommand(query), [query]);
+
+  const run = useCallback(
+    (raw: string) => {
+      const p = parseCommand(raw);
+      const cmd = raw.trim().toUpperCase();
+      if (!cmd) {
+        setCmdOpen(false);
+        return;
+      }
+      pushHistory(cmd);
+      setHistory(loadHistory());
+
+      if (p.ticker && !p.mnemonic) {
+        addToWatchlist(p.ticker);
+        // bare ticker → keep palette open with suggestions conceptually by focusing DES
+        focusPanel("DES", p.ticker);
+        setCmdOpen(false);
+        return;
+      }
+
+      if (p.mnemonic) {
+        const ticker = p.ticker || (needsTicker(p.mnemonic) ? activeTicker : null);
+        focusPanel(p.mnemonic, ticker, p.args);
+        setCmdOpen(false);
+        return;
+      }
+
+      setCmdOpen(false);
+    },
+    [activeTicker, addToWatchlist, focusPanel, setCmdOpen],
+  );
+
+  if (!cmdOpen) return null;
+
+  return (
+    <div
+      className="castle-cmd-overlay fixed inset-0 z-50 flex items-start justify-center pt-[12vh]"
+      role="dialog"
+      aria-label="Command palette"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) setCmdOpen(false);
+      }}
+    >
+      <Command
+        className="castle-cmd w-full max-w-xl overflow-hidden font-mono text-sm"
+        label="C.A.S.T.L.E. command"
+        shouldFilter={false}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && query.trim()) {
+            e.preventDefault();
+            run(query);
+          }
+        }}
+      >
+        <div className="flex items-center gap-2 px-3 border-b" style={{ borderColor: "var(--border-subtle)" }}>
+          <span className="text-[var(--accent-amber)] animate-pulse">▶</span>
+          <Command.Input
+            value={query}
+            onValueChange={setQuery}
+            placeholder={`${activeTicker} GP · / or ⌘K`}
+            className="flex-1 bg-transparent outline-none py-3 text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+            autoFocus
+          />
+          <kbd className="text-[10px] text-[var(--text-muted)] tracking-wider">GO ↵</kbd>
+        </div>
+
+        <Command.List className="max-h-80 overflow-auto p-1">
+          <Command.Empty className="px-3 py-4 text-[var(--text-muted)] text-xs">
+            Type a mnemonic — e.g. AAPL GP, WL, MACRO CPIAUCSL
+          </Command.Empty>
+
+          {parsed.ticker && !parsed.mnemonic && (
+            <Command.Group heading="Ticker suggestions">
+              {(["GP", "DES", "FA", "NEWS"] as Mnemonic[]).map((m) => (
+                <Command.Item
+                  key={m}
+                  value={`${parsed.ticker} ${m}`}
+                  onSelect={() => run(`${parsed.ticker} ${m}`)}
+                  className="castle-cmd-item"
+                >
+                  <span className="text-[var(--accent-amber)]">{parsed.ticker}</span> {m}
+                  <span className="ml-auto text-[var(--text-muted)] text-[10px]">
+                    {MNEMONIC_LABELS[m]}
+                  </span>
+                </Command.Item>
+              ))}
+            </Command.Group>
+          )}
+
+          {history.length > 0 && (
+            <Command.Group heading="Recent">
+              {history.map((h) => (
+                <Command.Item
+                  key={h}
+                  value={`hist:${h}`}
+                  onSelect={() => run(h)}
+                  className="castle-cmd-item"
+                >
+                  {h}
+                </Command.Item>
+              ))}
+            </Command.Group>
+          )}
+
+          <Command.Group heading="Mnemonics">
+            {MNEMONICS.filter((m) => m !== "CMD").map((m) => (
+              <Command.Item
+                key={m}
+                value={m}
+                onSelect={() => run(m === "MACRO" ? "MACRO CPIAUCSL" : m)}
+                className="castle-cmd-item"
+              >
+                <span className="text-[var(--accent-amber)] w-14 inline-block">{m}</span>
+                <span className="text-[var(--text-muted)]">{MNEMONIC_LABELS[m]}</span>
+              </Command.Item>
+            ))}
+          </Command.Group>
+
+          <Command.Group heading="Examples">
+            {SUGGESTIONS.map((s) => (
+              <Command.Item
+                key={s.value}
+                value={s.value}
+                onSelect={() => run(s.value)}
+                className="castle-cmd-item"
+              >
+                {s.label}
+              </Command.Item>
+            ))}
+          </Command.Group>
+        </Command.List>
+      </Command>
+    </div>
+  );
+}
+
+function needsTicker(m: Mnemonic): boolean {
+  return m === "GP" || m === "DES" || m === "FA" || m === "NEWS";
+}

@@ -1,0 +1,74 @@
+"use client";
+
+import {
+  DockviewReact,
+  themeDark,
+  type DockviewReadyEvent,
+  type IDockviewPanelProps,
+} from "dockview-react";
+import "dockview-react/dist/styles/dockview.css";
+import { useCallback, useMemo, useRef } from "react";
+import { useShell } from "@/components/shell/ShellContext";
+import { WatchlistPanel } from "@/components/panels/WatchlistPanel";
+import { GraphPanel } from "@/components/panels/GraphPanel";
+import { DesPanel } from "@/components/panels/DesPanel";
+import { FaPanel } from "@/components/panels/FaPanel";
+import { NewsPanel } from "@/components/panels/NewsPanel";
+import { MacroPanel } from "@/components/panels/MacroPanel";
+import { applyDefaultLayout, loadLayout, saveLayout } from "./layoutPersistence";
+
+export function DockWorkspace() {
+  const { activeTicker, setDockApi } = useShell();
+  const readyOnce = useRef(false);
+
+  const components = useMemo(
+    () => ({
+      wl: WatchlistPanel,
+      gp: GraphPanel,
+      des: DesPanel,
+      fa: FaPanel,
+      news: NewsPanel,
+      macro: MacroPanel,
+      // fallback empty
+      empty: (_props: IDockviewPanelProps) => (
+        <div className="p-3 font-mono text-xs text-[var(--text-muted)]">Empty pane</div>
+      ),
+    }),
+    [],
+  );
+
+  const onReady = useCallback(
+    (event: DockviewReadyEvent) => {
+      const api = event.api;
+      setDockApi(api);
+
+      if (!readyOnce.current) {
+        readyOnce.current = true;
+        const saved = loadLayout();
+        if (saved) {
+          try {
+            api.fromJSON(saved);
+          } catch {
+            applyDefaultLayout(api, activeTicker);
+          }
+        } else {
+          applyDefaultLayout(api, activeTicker);
+        }
+      }
+
+      api.onDidLayoutChange(() => saveLayout(api));
+    },
+    [activeTicker, setDockApi],
+  );
+
+  return (
+    <div className="castle-dock flex-1 min-h-0">
+      <DockviewReact
+        className="h-full w-full"
+        theme={themeDark}
+        components={components}
+        onReady={onReady}
+      />
+    </div>
+  );
+}
