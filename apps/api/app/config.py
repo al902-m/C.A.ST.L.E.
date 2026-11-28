@@ -7,14 +7,27 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 def _candidate_env_files() -> tuple[str, ...]:
-    """Resolve .env paths from CWD and common monorepo roots (process env still wins)."""
+    """Resolve .env paths: CASTLE_ENV_FILE / userData first, then monorepo roots.
+
+    Packaged Windows installs write secrets only under Electron userData — never
+    inside the installer tree. Process env still wins over file values.
+    """
+    import os
+
+    files: list[str] = []
+    explicit = (os.environ.get("CASTLE_ENV_FILE") or "").strip()
+    if explicit:
+        files.append(str(Path(explicit).expanduser().resolve()))
+    user_data = (os.environ.get("CASTLE_USER_DATA") or "").strip()
+    if user_data:
+        files.append(str((Path(user_data) / ".env").resolve()))
+
     here = Path(__file__).resolve()
     roots = [
         Path.cwd(),
         here.parents[2],  # apps/
         here.parents[3],  # repo root (…/apps/api/app/config.py)
     ]
-    files: list[str] = []
     for root in roots:
         for name in (".env", "apps/api/.env"):
             path = (root / name).resolve()
