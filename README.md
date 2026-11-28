@@ -61,7 +61,7 @@ That’s it. Close the window to keep the tray; tray **Quit C.A.S.T.L.E.** stops
 
 **Social / threat (Phase 11 / #13):** `SOC` `AWARE` `THREAT`/`ASM` — public headline proxies + awareness heat + context pressure/disruption heuristics. Free/open sources only (Finnhub + public RSS + existing HAZ/AIS/RISK). No X API / no paid social. Cache-first, debounced, virtualized lists.
 
-**Disclaimer + graphics (Phase 12):** Blocking first-install disclaimer (`disclaimer.json`). Bottom-bar **GFX** picker — Auto (hardware default) or Efficiency / Balanced / Performance / Max. Max densifies maps + smoother AIR refresh on beefy NVIDIA+CPU; Efficiency limits concurrent provider fetches (Intel-friendly). Prefs: `perf-prefs.json` (+ cached `hardware-profile.json`).
+**Disclaimer + graphics (Phase 12):** Blocking first-install disclaimer (`disclaimer.json`) served over `castle://` (not `file://` — required with `GrantFileProtocolExtraPrivileges` off). Bottom-bar **GFX** picker — Auto (hardware default) or Efficiency / Balanced / Performance / Max. Max densifies maps + smoother AIR refresh on beefy NVIDIA+CPU; Efficiency limits concurrent provider fetches (Intel-friendly). Prefs: `perf-prefs.json` (+ cached `hardware-profile.json`). Shell windows are resizable/maximizable with sticky Accept on short viewports.
 
 **Pack harden (release / #10+#13):** `asar` + `compression: maximum` + Electron fuses (`afterPack`); DevTools off when packaged (override `CASTLE_DEVTOOLS=1`); F12 / Ctrl+Shift+I|J|C|U blocked; Inspect context menu suppressed; no browser source maps; strip maps/TS from pack; terser minify main-process JS on `dist:win`. Raises the bar against easy source exposure — **not** military-grade.
 

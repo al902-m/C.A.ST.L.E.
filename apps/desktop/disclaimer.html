@@ -17,35 +17,69 @@
       * {
         box-sizing: border-box;
       }
+      html,
       body {
         margin: 0;
-        min-height: 100vh;
-        font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+        height: 100%;
+        /* Explicit fallbacks (not only vars) so text stays visible if CSS vars fail */
+        background: #0a0a0c;
         background: radial-gradient(1200px 600px at 20% -10%, #1a1810 0%, var(--bg) 55%);
+        color: #e8e8ec;
         color: var(--text);
+        font-family: "Segoe UI", "IBM Plex Sans", sans-serif;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        min-height: 100%;
+        overflow: hidden;
+      }
+      .scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+        -webkit-overflow-scrolling: touch;
       }
       main {
-        max-width: 680px;
+        max-width: 920px;
+        width: 100%;
         margin: 0 auto;
-        padding: 40px 24px 56px;
+        padding: 28px 24px 16px;
+      }
+      @media (min-width: 1100px) {
+        main {
+          max-width: 1040px;
+          padding: 36px 40px 20px;
+        }
+      }
+      @media (max-width: 560px) {
+        main {
+          padding: 20px 16px 12px;
+        }
+        h1 {
+          font-size: 22px;
+        }
       }
       h1 {
-        font-family: "IBM Plex Mono", "Consolas", monospace;
+        font-family: "Consolas", "IBM Plex Mono", monospace;
         font-weight: 600;
         font-size: 26px;
         letter-spacing: 0.04em;
         margin: 0 0 6px;
+        color: #d4a017;
         color: var(--amber);
       }
       .eyebrow {
-        font-family: "IBM Plex Mono", monospace;
+        font-family: "Consolas", "IBM Plex Mono", monospace;
         font-size: 11px;
         letter-spacing: 0.16em;
+        color: #9a9aa6;
         color: var(--muted);
         margin: 0 0 20px;
         text-transform: uppercase;
       }
       .lede {
+        color: #e8e8ec;
         color: var(--text);
         margin: 0 0 16px;
         line-height: 1.55;
@@ -54,6 +88,7 @@
       ul.points {
         margin: 0 0 22px;
         padding: 0 0 0 18px;
+        color: #9a9aa6;
         color: var(--muted);
         line-height: 1.55;
         font-size: 13px;
@@ -62,59 +97,94 @@
         margin-bottom: 8px;
       }
       ul.points strong {
+        color: #e8e8ec;
         color: var(--text);
         font-weight: 600;
       }
       h2 {
-        font-family: "IBM Plex Mono", monospace;
+        font-family: "Consolas", "IBM Plex Mono", monospace;
         font-size: 12px;
         letter-spacing: 0.12em;
+        color: #d4a017;
         color: var(--amber);
         margin: 0 0 10px;
         font-weight: 600;
       }
+      .specs-wrap {
+        width: 100%;
+        overflow-x: auto;
+        margin-bottom: 8px;
+      }
       table.specs {
         width: 100%;
+        min-width: 420px;
         border-collapse: collapse;
-        font-family: "IBM Plex Mono", monospace;
+        font-family: "Consolas", "IBM Plex Mono", monospace;
         font-size: 11px;
-        margin-bottom: 24px;
+        margin-bottom: 8px;
       }
       table.specs th,
       table.specs td {
-        border: 1px solid var(--line);
+        border: 1px solid #2a2a32;
+        border-color: var(--line);
         padding: 8px 10px;
         text-align: left;
         vertical-align: top;
+        color: #e8e8ec;
+        color: var(--text);
       }
       table.specs th {
+        background: #121218;
         background: var(--panel);
+        color: #9a9aa6;
         color: var(--muted);
         letter-spacing: 0.08em;
         font-weight: 500;
       }
       table.specs td:first-child {
+        color: #9a9aa6;
         color: var(--muted);
         width: 72px;
+      }
+      .footer {
+        flex: 0 0 auto;
+        border-top: 1px solid #2a2a32;
+        border-top-color: var(--line);
+        background: rgba(10, 10, 12, 0.96);
+        padding: 14px 24px 18px;
+      }
+      .footer-inner {
+        max-width: 920px;
+        margin: 0 auto;
+        width: 100%;
+      }
+      @media (min-width: 1100px) {
+        .footer-inner {
+          max-width: 1040px;
+          padding: 0 16px;
+        }
       }
       .actions {
         display: flex;
         flex-wrap: wrap;
         gap: 12px;
         align-items: center;
-        margin-top: 8px;
       }
       button {
-        font-family: "IBM Plex Mono", monospace;
+        font-family: "Consolas", "IBM Plex Mono", monospace;
         font-size: 13px;
-        padding: 10px 18px;
+        padding: 12px 20px;
         border-radius: 4px;
-        border: 1px solid var(--line);
+        border: 1px solid #2a2a32;
+        border-color: var(--line);
         cursor: pointer;
+        min-height: 44px;
       }
       button.primary {
+        background: #d4a017;
         background: var(--amber);
         color: #111;
+        border-color: #d4a017;
         border-color: var(--amber);
         font-weight: 600;
       }
@@ -123,16 +193,19 @@
         cursor: wait;
       }
       .note {
-        margin-top: 16px;
+        margin-top: 10px;
         font-size: 11px;
+        color: #9a9aa6;
         color: var(--muted);
         line-height: 1.45;
+        word-break: break-word;
       }
       .status {
-        margin-top: 12px;
-        font-family: "IBM Plex Mono", monospace;
+        margin-top: 8px;
+        font-family: "Consolas", "IBM Plex Mono", monospace;
         font-size: 12px;
         min-height: 1.2em;
+        color: #3d9a6a;
         color: var(--ok);
       }
       .status.err {
@@ -141,100 +214,113 @@
     </style>
   </head>
   <body>
-    <main>
-      <h1>C.A.S.T.L.E.</h1>
-      <p class="eyebrow">Institutional research workstation · first-run notice</p>
-      <p class="lede">
-        C.A.S.T.L.E. is a <strong>personal institutional-style research tool</strong> for desk analysis.
-        It is <strong>not investment advice</strong>, not a brokerage, and not affiliated with Bloomberg L.P.
-        Continue only if you understand the limits below.
-      </p>
-      <ul class="points">
-        <li>
-          <strong>Not investment advice.</strong> Pressure, heat, and disruption figures are open-data
-          heuristics for research context — not predictions, signals, or recommendations to buy or sell.
-        </li>
-        <li>
-          <strong>Open-source / delayed data.</strong> Quotes and overlays may be free-tier, delayed,
-          cached, or stubbed when keys are absent. Treat freshness badges as authoritative.
-        </li>
-        <li>
-          <strong>No brokerage.</strong> There is no order routing, custody, or account linkage. PORT is a
-          local notepad only.
-        </li>
-        <li>
-          <strong>Your keys stay local.</strong> Provider credentials are stored only under your protected
-          user data folder — never inside the installer package.
-        </li>
-      </ul>
+    <div class="scroll">
+      <main>
+        <h1>C.A.S.T.L.E.</h1>
+        <p class="eyebrow">Institutional research workstation · first-run notice</p>
+        <p class="lede">
+          C.A.S.T.L.E. is a <strong>personal institutional-style research tool</strong> for desk analysis.
+          It is <strong>not investment advice</strong>, not a brokerage, and not affiliated with Bloomberg L.P.
+          Continue only if you understand the limits below.
+        </p>
+        <ul class="points">
+          <li>
+            <strong>Not investment advice.</strong> Pressure, heat, and disruption figures are open-data
+            heuristics for research context — not predictions, signals, or recommendations to buy or sell.
+          </li>
+          <li>
+            <strong>Open-source / delayed data.</strong> Quotes and overlays may be free-tier, delayed,
+            cached, or stubbed when keys are absent. Treat freshness badges as authoritative.
+          </li>
+          <li>
+            <strong>No brokerage.</strong> There is no order routing, custody, or account linkage. PORT is a
+            local notepad only.
+          </li>
+          <li>
+            <strong>Your keys stay local.</strong> Provider credentials are stored only under your protected
+            user data folder — never inside the installer package.
+          </li>
+        </ul>
 
-      <h2>Estimated system requirements (Windows x64)</h2>
-      <table class="specs" aria-label="Minimum and recommended hardware">
-        <thead>
-          <tr>
-            <th></th>
-            <th>Minimum</th>
-            <th>Recommended</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>CPU</td>
-            <td>4c/8t modern (Intel 10th+ / Ryzen 5)</td>
-            <td>8c+ with good single-thread</td>
-          </tr>
-          <tr>
-            <td>RAM</td>
-            <td>8 GB</td>
-            <td>16 GB</td>
-          </tr>
-          <tr>
-            <td>GPU</td>
-            <td>Integrated OK for UI</td>
-            <td>NVIDIA GTX 1650+ / RTX for maps / AIR</td>
-          </tr>
-          <tr>
-            <td>Disk</td>
-            <td>~500 MB + cache</td>
-            <td>SSD</td>
-          </tr>
-          <tr>
-            <td>OS</td>
-            <td>Windows 10 64-bit</td>
-            <td>Windows 11</td>
-          </tr>
-        </tbody>
-      </table>
-
-      <div class="actions">
-        <button class="primary" type="button" id="accept">Accept &amp; continue</button>
+        <h2>Estimated system requirements (Windows x64)</h2>
+        <div class="specs-wrap">
+          <table class="specs" aria-label="Minimum and recommended hardware">
+            <thead>
+              <tr>
+                <th></th>
+                <th>Minimum</th>
+                <th>Recommended</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>CPU</td>
+                <td>4c/8t modern (Intel 10th+ / Ryzen 5)</td>
+                <td>8c+ with good single-thread</td>
+              </tr>
+              <tr>
+                <td>RAM</td>
+                <td>8 GB</td>
+                <td>16 GB</td>
+              </tr>
+              <tr>
+                <td>GPU</td>
+                <td>Integrated OK for UI</td>
+                <td>NVIDIA GTX 1650+ / RTX for maps / AIR</td>
+              </tr>
+              <tr>
+                <td>Disk</td>
+                <td>~500 MB + cache</td>
+                <td>SSD</td>
+              </tr>
+              <tr>
+                <td>OS</td>
+                <td>Windows 10 64-bit</td>
+                <td>Windows 11</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+    <div class="footer">
+      <div class="footer-inner">
+        <div class="actions">
+          <button class="primary" type="button" id="accept">Accept &amp; continue</button>
+        </div>
+        <p class="note" id="pathNote"></p>
+        <p class="status" id="status"></p>
       </div>
-      <p class="note" id="pathNote"></p>
-      <p class="status" id="status"></p>
-    </main>
+    </div>
     <script>
       const api = window.castleDesktop;
       const status = document.getElementById("status");
       const pathNote = document.getElementById("pathNote");
       const btn = document.getElementById("accept");
-      if (api?.userDataPath) {
+      if (api && api.userDataPath) {
         pathNote.textContent =
           "Acceptance is recorded once under: " +
           api.userDataPath +
           "\\disclaimer.json (survives updates; never committed).";
+      } else {
+        pathNote.textContent =
+          "Acceptance is recorded once under %APPDATA%\\C.A.S.T.L.E.\\disclaimer.json (survives updates; never committed).";
       }
       btn.addEventListener("click", async () => {
         btn.disabled = true;
         status.className = "status";
         status.textContent = "Recording acceptance…";
         try {
+          if (!api || typeof api.acceptDisclaimer !== "function") {
+            throw new Error("Desktop bridge unavailable — relaunch the installer build.");
+          }
           const res = await api.acceptDisclaimer();
-          if (!res?.ok) throw new Error(res?.error || "accept failed");
+          if (!res || !res.ok) throw new Error((res && res.error) || "accept failed");
           status.textContent = "Accepted. Continuing setup…";
         } catch (err) {
           btn.disabled = false;
           status.className = "status err";
-          status.textContent = String(err?.message || err);
+          status.textContent = String((err && err.message) || err);
         }
       });
     </script>

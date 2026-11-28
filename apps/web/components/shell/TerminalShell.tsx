@@ -19,7 +19,7 @@ const DockWorkspace = dynamic(
 
 function ShellInner() {
   return (
-    <div className="h-screen max-h-screen flex flex-col overflow-hidden">
+    <div className="h-full min-h-0 max-h-full flex flex-col overflow-hidden w-full">
       <TopStrip />
       <DockWorkspace />
       <BottomStrip />

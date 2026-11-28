@@ -16,7 +16,9 @@ const {
   shell,
   ipcMain,
   systemPreferences,
+  screen,
 } = require("electron");
+const fs = require("fs");
 const path = require("path");
 const {
   startSidecars,
@@ -46,6 +48,14 @@ const {
   hardenApplicationMenu,
   installDevToolsGuards,
 } = require("./security");
+const {
+  registerShellScheme,
+  installShellProtocol,
+  shellPageUrl,
+} = require("./shell-protocol");
+
+// Before ready: privileged castle:// scheme (required when file:// fuse is off)
+registerShellScheme();
 
 const PRODUCT = "C.A.S.T.L.E.";
 
@@ -86,13 +96,56 @@ function castleArgs() {
   return [`--castle-user-data=${app.getPath("userData")}`];
 }
 
+/** Size BrowserWindows from the primary work area (wide monitors + maximize). */
+function workAreaBounds(fractionW, fractionH, minW, minH, maxW, maxH) {
+  let wa = { width: 1920, height: 1080 };
+  try {
+    wa = screen.getPrimaryDisplay().workAreaSize;
+  } catch {
+    /* headless / early */
+  }
+  const width = Math.min(maxW, Math.max(minW, Math.floor(wa.width * fractionW)));
+  const height = Math.min(maxH, Math.max(minH, Math.floor(wa.height * fractionH)));
+  return { width, height };
+}
+
+/**
+ * Load a first-run shell page via castle:// (asar-safe). Fallback: data: URL
+ * so Accept UI still appears if the protocol handler misbehaves.
+ * @param {import('electron').BrowserWindow} win
+ * @param {"disclaimer.html"|"first-run.html"} page
+ */
+function loadShellPage(win, page) {
+  const url = shellPageUrl(page);
+  const fail = (reason) => {
+    console.error(`[desktop] shell load failed (${page}):`, reason);
+    try {
+      const html = fs.readFileSync(path.join(__dirname, page), "utf8");
+      void win.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(html));
+    } catch (err) {
+      console.error(`[desktop] data: fallback failed (${page}):`, err?.message || err);
+    }
+  };
+
+  win.webContents.once("did-fail-load", (_e, code, desc, validatedURL) => {
+    if (String(validatedURL || "").startsWith("data:")) return;
+    fail(`${code} ${desc}`);
+  });
+
+  void win.loadURL(url).catch((err) => fail(err?.message || err));
+}
+
 function createWindow(webUrl) {
   const icon = nativeImage.createFromPath(iconPath());
+  const { width, height } = workAreaBounds(0.88, 0.88, 1100, 700, 2400, 1600);
   mainWindow = new BrowserWindow({
-    width: 1440,
-    height: 900,
-    minWidth: 1024,
-    minHeight: 640,
+    width,
+    height,
+    minWidth: 960,
+    minHeight: 600,
+    resizable: true,
+    maximizable: true,
+    fullscreenable: true,
     title: PRODUCT,
     backgroundColor: "#0A0A0C",
     icon,
@@ -148,10 +201,16 @@ function createWindow(webUrl) {
 
 function createDisclaimerWindow() {
   const icon = nativeImage.createFromPath(iconPath());
+  const { width, height } = workAreaBounds(0.42, 0.9, 640, 560, 1100, 1200);
   const win = new BrowserWindow({
-    width: 720,
-    height: 860,
+    width,
+    height,
+    minWidth: 520,
+    minHeight: 420,
     resizable: true,
+    maximizable: true,
+    fullscreenable: true,
+    show: false,
     title: `${PRODUCT} — Disclaimer`,
     backgroundColor: "#0A0A0C",
     icon,
@@ -166,16 +225,25 @@ function createDisclaimerWindow() {
   });
   hardenWindow(win);
   win.setTitle(`${PRODUCT} — Disclaimer`);
-  win.loadFile(path.join(__dirname, "disclaimer.html"));
+  win.once("ready-to-show", () => {
+    if (!win.isDestroyed()) win.show();
+  });
+  loadShellPage(win, "disclaimer.html");
   return win;
 }
 
 function createFirstRunWindow() {
   const icon = nativeImage.createFromPath(iconPath());
+  const { width, height } = workAreaBounds(0.42, 0.88, 640, 560, 1100, 1200);
   const win = new BrowserWindow({
-    width: 720,
-    height: 820,
+    width,
+    height,
+    minWidth: 520,
+    minHeight: 420,
     resizable: true,
+    maximizable: true,
+    fullscreenable: true,
+    show: false,
     title: `${PRODUCT} — Setup`,
     backgroundColor: "#0A0A0C",
     icon,
@@ -190,7 +258,10 @@ function createFirstRunWindow() {
   });
   hardenWindow(win);
   win.setTitle(`${PRODUCT} — Setup`);
-  win.loadFile(path.join(__dirname, "first-run.html"));
+  win.once("ready-to-show", () => {
+    if (!win.isDestroyed()) win.show();
+  });
+  loadShellPage(win, "first-run.html");
   return win;
 }
 
@@ -364,6 +435,7 @@ async function boot() {
   app.setName(PRODUCT);
   hardenApplicationMenu();
   installDevToolsGuards();
+  installShellProtocol({ appRoot: __dirname });
 
   process.env.CASTLE_USER_DATA = app.getPath("userData");
   if (app.isPackaged) process.env.CASTLE_PACKAGED = "1";

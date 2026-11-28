@@ -12,6 +12,7 @@ on:
     # Ensure final tip builds even when stacked-PR synchronize skips path filters
     branches:
       - "cursor/castle-phase12-hw-disclaimer-f8a1"
+      - "cursor/fix-blank-disclaimer-6161"
   # No path filters: every PR synchronize must rebuild Setup.exe (stacked tips included)
   pull_request:
   workflow_dispatch:

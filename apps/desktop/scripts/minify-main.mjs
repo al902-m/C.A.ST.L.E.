@@ -24,6 +24,7 @@ const FILES = [
   "hardware.js",
   "static-server.js",
   "security.js",
+  "shell-protocol.js",
 ];
 
 async function main() {
