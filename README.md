@@ -2,13 +2,13 @@
 
 Personal financial workstation (Bloomberg-*style* interaction model — **not** Bloomberg-branded).
 
-**Phase:** 1 (monorepo + Compose) + 2 (REST + SQLite TTL cache + provider stubs).  
-**Gate:** Do **not** start Phase 3 (shell/dock/CMD) until the backend is explicitly confirmed.
+**Phase:** 1–2 (API + cache + providers) + 3 (OLED shell, dockview, cmdk).  
+**Gate:** Phase 4 widget polish after navigation feel is confirmed (`AAPL GP` focuses a panel).
 
 ## Layout
 
 ```text
-apps/web/          Next.js App Router (stub health page)
+apps/web/          Next.js App Router (Phase 3 terminal shell)
 apps/api/          FastAPI + SQLite TTL cache + providers
 packages/shared/   Shared mnemonics + API types
 data/cache/        SQLite DB (gitignored)
@@ -84,7 +84,15 @@ Signup links: project **castle-api-keys** sheet.
 | `TWELVEDATA_API_KEY` | Optional bars fallback |
 | `OPENFIGI_API_KEY` | Optional FIGI mapping |
 
-**Never commit secrets.** Phase 3 shell waits until required keys are SET on the worker and `/v1/provider-status` is not all stub.
+**Never commit secrets.** Phase 3 requires the six keys SET and `/v1/provider-status` not all stub.
+
+## Phase 3 shell
+
+- `/` or `⌘/Ctrl+K` opens the command palette (`cmdk`)
+- Mnemonics: `AAPL GP`, `MSFT DES`, `WL`, `MACRO CPIAUCSL`, `NEWS`, …
+- Multi-pane layout via **dockview** (persisted in `localStorage`)
+- Status strip: WS health, cache honesty, provider badges
+- Panels call FastAPI only (stub viz OK; full chart polish is Phase 4)
 
 ## Providers
 

@@ -13,6 +13,6 @@ async def health() -> dict:
         "status": "ok",
         "service": "castle-api",
         "product": "C.A.S.T.L.E.",
-        "phase": "1-2",
+        "phase": "1-3",
         "ts": utcnow_iso(),
     }
