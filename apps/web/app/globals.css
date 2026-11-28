@@ -13,6 +13,11 @@
   --semantic-up: #10b981;
   --semantic-down: #ef4444;
   --semantic-flat: #9aa0a6;
+  /* Phase 8 risk category semantics (OLED terminal — sparse map markers) */
+  --risk-natural: #ef4444;
+  --risk-geopolitical: #f5a623;
+  --risk-maritime: #10b981;
+  --risk-weather: #6b8cae;
   --font-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, monospace;
   --font-ui: "IBM Plex Sans", system-ui, sans-serif;
 }

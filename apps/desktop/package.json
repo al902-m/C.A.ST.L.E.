@@ -1,14 +1,71 @@
 {
   "name": "@castle/desktop",
-  "version": "0.1.0",
+  "version": "0.8.0",
   "private": true,
   "description": "C.A.S.T.L.E. Electron desktop shell (wraps local web + API)",
   "main": "main.js",
+  "author": "C.A.S.T.L.E.",
   "scripts": {
     "start": "electron .",
-    "desktop": "electron ."
+    "desktop": "electron .",
+    "dist:win": "CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --win --x64 -c.win.signAndEditExecutable=false",
+    "dist:win:dir": "CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --win --x64 --dir -c.win.signAndEditExecutable=false",
+    "pack": "electron-builder --dir"
+  },
+  "devDependencies": {
+    "electron": "33.4.11",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "com.castle.workstation",
+    "productName": "C.A.S.T.L.E.",
+    "copyright": "Personal use — not affiliated with Bloomberg L.P.",
+    "electronVersion": "33.4.11",
+    "npmRebuild": false,
+    "nodeGypRebuild": false,
+    "buildDependenciesFromSource": false,
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "sidecar.js",
+      "assets/**/*",
+      "package.json"
+    ],
+    "extraResources": [],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png",
+      "artifactName": "CASTLE-Setup-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "C.A.S.T.L.E."
+    },
+    "portable": {
+      "artifactName": "CASTLE-Portable-${version}-${arch}.${ext}"
+    },
+    "asar": true
   },
   "dependencies": {
-    "electron": "^33.2.1"
+    "app-builder-bin": "^5.0.0-alpha.10"
   }
 }

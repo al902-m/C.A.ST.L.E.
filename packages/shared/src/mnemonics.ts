@@ -15,9 +15,38 @@ export const MNEMONICS = [
   "EQS",
   "COMP",
   "PORT",
+  "GEO",
+  "CONFLICT",
+  "RISK",
+  "OVERLAP",
 ] as const;
 
 export type Mnemonic = (typeof MNEMONICS)[number];
+
+/** Phase 8 risk overlay categories (menus/maps are category-scoped). */
+export const RISK_CATEGORIES = [
+  "NATURAL",
+  "GEOPOLITICAL",
+  "MARITIME",
+  "WEATHER",
+] as const;
+
+export type RiskCategory = (typeof RISK_CATEGORIES)[number];
+
+export const RISK_CATEGORY_LABELS: Record<RiskCategory, string> = {
+  NATURAL: "Natural disaster",
+  GEOPOLITICAL: "Geopolitical / conflict",
+  MARITIME: "Shipping / chokepoints",
+  WEATHER: "Extreme weather",
+};
+
+/** Primary mnemonic that opens each risk category pane. */
+export const RISK_CATEGORY_MNEMONIC: Record<RiskCategory, Mnemonic> = {
+  NATURAL: "HAZ",
+  GEOPOLITICAL: "GEO",
+  MARITIME: "AIS",
+  WEATHER: "WX",
+};
 
 export const MNEMONIC_ALIASES: Record<string, Mnemonic> = {
   G: "GP",
@@ -30,8 +59,10 @@ export const MNEMONIC_ALIASES: Record<string, Mnemonic> = {
   WEATHER: "WX",
   HAZARD: "HAZ",
   HAZARDS: "HAZ",
+  NATURAL: "HAZ",
   SHIP: "AIS",
   VESSEL: "AIS",
+  MARITIME: "AIS",
   ADSB: "AIR",
   FLIGHT: "AIR",
   XBT: "CRYPTO",
@@ -42,6 +73,11 @@ export const MNEMONIC_ALIASES: Record<string, Mnemonic> = {
   COMPARE: "COMP",
   PORTFOLIO: "PORT",
   PF: "PORT",
+  GEOPOLITICAL: "GEO",
+  GEOINT: "GEO",
+  WAR: "CONFLICT",
+  OVERLAY: "RISK",
+  OVERLAPS: "OVERLAP",
 };
 
 export const MNEMONIC_LABELS: Record<Mnemonic, string> = {
@@ -52,14 +88,18 @@ export const MNEMONIC_LABELS: Record<Mnemonic, string> = {
   FA: "Fundamentals",
   MACRO: "Macro",
   NEWS: "News",
-  HAZ: "Hazards / disasters",
-  WX: "Weather",
-  AIS: "Maritime AIS",
+  HAZ: "Hazards / disasters (NATURAL)",
+  WX: "Weather (WEATHER)",
+  AIS: "Maritime AIS (MARITIME)",
   AIR: "ADS-B / cargo",
   CRYPTO: "Crypto spot",
   EQS: "Equity screener",
   COMP: "Peer comparison",
   PORT: "Portfolio notepad",
+  GEO: "Geopolitical / conflict",
+  CONFLICT: "Conflict (GEO alias)",
+  RISK: "Risk overlap map",
+  OVERLAP: "Overlap map (RISK alias)",
 };
 
 /** Phase 1–4 equity/core modules (unchanged behaviour). */
@@ -70,6 +110,9 @@ export const EXPANSION_MNEMONICS = ["HAZ", "WX", "AIS", "AIR", "CRYPTO"] as cons
 
 /** Phase 6 desk tools (plan §11 leftovers that fit free APIs). */
 export const DESK_MNEMONICS = ["EQS", "COMP", "PORT"] as const;
+
+/** Phase 8 risk overlays (disasters & conflict). */
+export const RISK_MNEMONICS = ["GEO", "CONFLICT", "RISK", "OVERLAP"] as const;
 
 export function resolveMnemonic(token: string): Mnemonic | null {
   const upper = token.trim().toUpperCase();

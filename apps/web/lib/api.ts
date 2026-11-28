@@ -12,6 +12,7 @@ import type {
   QuoteResponse,
   ScreenerFilters,
   ScreenerResponse,
+  RiskResponse,
   WeatherResponse,
   YieldCurveResponse,
 } from "@castle/shared";
@@ -110,6 +111,13 @@ export function fetchCompare(ticker: string, maxPeers = 5) {
   return getJson<CompareResponse>(
     `/v1/compare/${encodeURIComponent(ticker)}?max_peers=${maxPeers}`,
   );
+}
+
+export function fetchRisk(categories?: string[] | null) {
+  const params = new URLSearchParams();
+  if (categories?.length) params.set("categories", categories.join(","));
+  const q = params.toString();
+  return getJson<RiskResponse>(`/v1/risk${q ? `?${q}` : ""}`);
 }
 
 export function wsQuotesUrl(tickers: string[]): string {

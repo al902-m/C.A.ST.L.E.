@@ -179,9 +179,26 @@ def build_provider_status(settings: Settings, cache: SQLiteTTLCache) -> dict[str
         {
             "name": "coingecko",
             "configured": True,
-            "role": "CRYPTO spot (optional; keyless)",
+            "role": "CRYPTO spot primary (optional; keyless)",
             "status": "ready",
             "detail": "CoinGecko public API — not Hyperliquid/Bloomberg",
+            "remaining_budget": None,
+        },
+        {
+            "name": "okx",
+            "configured": True,
+            "role": "CRYPTO spot fallback (keyless public tickers)",
+            "status": "ready",
+            "detail": "OKX /api/v5/market/tickers SPOT — not perps / not Bloomberg",
+            "remaining_budget": None,
+        },
+        # Phase 8 — risk overlays (reuse existing feeds; no new secrets)
+        {
+            "name": "risk_overlay",
+            "configured": True,
+            "role": "RISK/OVERLAP multi-category map",
+            "status": "ready",
+            "detail": "Normalized HAZ+WX+AIS+GEO keyword news — open-source/delayed",
             "remaining_budget": None,
         },
     ]

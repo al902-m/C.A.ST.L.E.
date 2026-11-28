@@ -6,6 +6,7 @@ import {
   EXPANSION_MNEMONICS,
   MNEMONIC_LABELS,
   MNEMONICS,
+  RISK_MNEMONICS,
   parseCommand,
   type Mnemonic,
 } from "@castle/shared";
@@ -23,9 +24,9 @@ const SUGGESTIONS: { value: string; label: string }[] = [
   { value: "ECO FEDFUNDS", label: "ECO FEDFUNDS — Fed funds (alias)" },
   { value: "NEWS", label: "NEWS — market headlines" },
   { value: "AAPL N", label: "AAPL N — news (alias)" },
-  { value: "HAZ", label: "HAZ — USGS / EONET / GDACS" },
-  { value: "WX", label: "WX — Open-Meteo weather" },
-  { value: "AIS", label: "AIS — maritime vessels" },
+  { value: "HAZ", label: "HAZ — NATURAL disasters (USGS/EONET/GDACS)" },
+  { value: "WX", label: "WX — WEATHER (Open-Meteo)" },
+  { value: "AIS", label: "AIS — MARITIME vessels" },
   { value: "AIR", label: "AIR — ADS-B cargo filter" },
   { value: "AIR ALL", label: "AIR ALL — all OpenSky in bbox" },
   { value: "CRYPTO", label: "CRYPTO — CoinGecko spot" },
@@ -34,6 +35,10 @@ const SUGGESTIONS: { value: string; label: string }[] = [
   { value: "AAPL COMP", label: "AAPL COMP — peer comparison" },
   { value: "PEERS", label: "PEERS — COMP alias" },
   { value: "PORT", label: "PORT — portfolio notepad" },
+  { value: "GEO", label: "GEO — geopolitical / conflict" },
+  { value: "CONFLICT", label: "CONFLICT — GEO alias" },
+  { value: "RISK", label: "RISK — overlap map + category toggles" },
+  { value: "OVERLAP", label: "OVERLAP — RISK alias" },
   { value: "CMD", label: "CMD — cheat sheet" },
   { value: "HELP", label: "HELP — cheat sheet (alias)" },
 ];
@@ -241,6 +246,11 @@ export function CommandPalette() {
                 {(DESK_MNEMONICS as readonly string[]).includes(m) && (
                   <span className="ml-auto text-[9px] tracking-wider text-[var(--text-muted)]">
                     P6
+                  </span>
+                )}
+                {(RISK_MNEMONICS as readonly string[]).includes(m) && (
+                  <span className="ml-auto text-[9px] tracking-wider text-[var(--text-muted)]">
+                    P8
                   </span>
                 )}
               </Command.Item>

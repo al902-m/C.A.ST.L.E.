@@ -66,6 +66,7 @@ class Settings(BaseSettings):
     ttl_crypto: int = 60
     ttl_screener: int = 21600  # 6h — EQS; protect FMP 250/day
     ttl_peers: int = 86400  # 24h — COMP peer lists
+    ttl_risk: int = 600  # Phase 8 overlap / GEO
 
     @property
     def cors_origin_list(self) -> list[str]:
