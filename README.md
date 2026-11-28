@@ -40,9 +40,10 @@ Merge open PRs **bottom-up** onto `main` (each branch stacks on the previous pha
 | 8 | [#10](https://github.com/al902-m/C.A.ST.L.E./pull/10) | `cursor/castle-windows-installer-updates-fbd8` | Windows NSIS + auto-update + GHA |
 | 9 | [#12](https://github.com/al902-m/C.A.ST.L.E./pull/12) | `cursor/castle-phase10-audio-dc5d` | Welcome voice + UI cues (stacks on #10) |
 | 10 | [#13](https://github.com/al902-m/C.A.ST.L.E./pull/13) | `cursor/castle-phase11-social-threat-e4cd` | SOC / AWARE / THREAT + desktop pack harden (stacks on #12) |
-| 11 | (open) | `cursor/castle-phase12-hw-disclaimer-f8a1` | First-run disclaimer + graphics profiles (stacks on #13) |
+| 11 | [#14](https://github.com/al902-m/C.A.ST.L.E./pull/14) | `cursor/castle-phase11-bug-perf-b333` | Phase 11 bug + perf pass (stacks on #13) |
+| 12 | [#15](https://github.com/al902-m/C.A.ST.L.E./pull/15) | `cursor/castle-phase12-hw-disclaimer-f8a1` | First-run disclaimer + graphics profiles (stacks on #14) |
 
-After each merge, rebase or retarget the next PR onto updated `main` if GitHub reports conflicts. Do **not** merge Phase 8 before Phase 7. Merge **#10 → #12 → #13 → Phase 12** in that order after #9.
+After each merge, rebase or retarget the next PR onto updated `main` if GitHub reports conflicts. Do **not** merge Phase 8 before Phase 7. Merge **#10 → #12 → #13 → #14 → #15** in that order after #9.
 
 ## Desktop app (Windows only)
 
