@@ -94,7 +94,7 @@ export function MacroPanel(props: Props) {
       {loading ? (
         <Skeleton />
       ) : (
-        <div className="h-full flex flex-col min-h-0 font-mono text-xs">
+        <div className="h-full flex flex-col min-h-0 font-mono text-[13px]">
           <div
             className="flex flex-wrap gap-1 px-2 py-1.5 border-b shrink-0"
             style={{ borderColor: "var(--border-subtle)" }}
@@ -113,14 +113,14 @@ export function MacroPanel(props: Props) {
                 {p.label}
               </button>
             ))}
-            <span className="ml-auto text-[10px] text-[var(--text-muted)] self-center">
+            <span className="ml-auto text-[11px] text-[var(--text-muted)] self-center">
               UST 2Y/5Y/10Y/30Y
             </span>
           </div>
 
           <div className="grid grid-rows-2 flex-1 min-h-0">
             <div className="min-h-[120px] border-b px-1 pt-1" style={{ borderColor: "var(--border-subtle)" }}>
-              <div className="px-2 text-[10px] text-[var(--text-muted)] tracking-wider">YIELD CURVE</div>
+              <div className="px-2 text-[11px] text-[var(--text-muted)] tracking-wider">YIELD CURVE</div>
               <ResponsiveContainer width="100%" height="85%">
                 <LineChart data={curvePoints} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke="rgba(42,45,56,0.7)" />
@@ -147,7 +147,7 @@ export function MacroPanel(props: Props) {
             </div>
 
             <div className="min-h-[120px] px-1 pt-1 flex flex-col">
-              <div className="px-2 text-[10px] text-[var(--text-muted)] tracking-wider">
+              <div className="px-2 text-[11px] text-[var(--text-muted)] tracking-wider">
                 {data?.title ?? seriesId}
                 {data?.units ? ` · ${data.units}` : ""}
               </div>

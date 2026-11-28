@@ -45,10 +45,10 @@ export function CompPanel(props: Props) {
       {loading ? (
         <Skeleton rows={8} />
       ) : (
-        <div className="h-full flex flex-col min-h-0 font-mono text-xs">
+        <div className="h-full flex flex-col min-h-0 font-mono text-[13px]">
           {data?.fmp_budget_remaining != null && (
             <div
-              className="px-2 py-1 text-[10px] text-[var(--text-muted)] border-b shrink-0"
+              className="px-2 py-1 text-[11px] text-[var(--text-muted)] border-b shrink-0"
               style={{ borderColor: "var(--border-subtle)" }}
             >
               Peers {(data.peers ?? []).join(" · ") || "—"} · FMP rem {data.fmp_budget_remaining}
@@ -58,7 +58,7 @@ export function CompPanel(props: Props) {
           <div className="flex-1 overflow-auto">
             <table className="w-full tabular">
               <thead>
-                <tr className="text-[var(--text-muted)] text-left text-[10px] tracking-wider">
+                <tr className="text-[var(--text-muted)] text-left text-[11px] tracking-wider">
                   <th className="px-2 py-1">TICKER</th>
                   <th className="px-2 py-1 text-right">LAST</th>
                   <th className="px-2 py-1 text-right">% CHG</th>

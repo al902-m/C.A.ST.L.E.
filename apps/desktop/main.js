@@ -167,13 +167,21 @@ function createWindow(webUrl) {
 
   mainWindow.once("ready-to-show", () => {
     mainWindow?.show();
-    // Welcome once per cold start after shell is visible
+    // Welcome once per cold start after shell is visible.
+    // Short delay lets the hidden audio player finish loadURL + avoids
+    // racing Chromium autoplay before the OS marks the app foreground.
     if (!osPrefersReducedSound()) {
-      try {
-        void audioMixer?.playWelcomeIfEnabled?.();
-      } catch {
-        /* never block */
-      }
+      setTimeout(() => {
+        try {
+          void audioMixer?.playWelcomeIfEnabled?.()?.then((res) => {
+            if (res && res.played === false) {
+              console.warn("[audio] welcome skipped:", res.reason || "unknown");
+            }
+          });
+        } catch {
+          /* never block */
+        }
+      }, 350);
     }
   });
 

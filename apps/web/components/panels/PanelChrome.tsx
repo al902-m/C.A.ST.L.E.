@@ -31,7 +31,7 @@ export function ModeBadge({ meta }: { meta?: ProviderMeta | null }) {
         ? "var(--semantic-down)"
         : "var(--accent-amber)";
   return (
-    <span className="font-mono text-[10px] tracking-wider tabular" style={{ color: tone }}>
+    <span className="font-mono text-[11px] tracking-wider tabular" style={{ color: tone }}>
       {meta.provider.toUpperCase()}·{mode}
       {meta.cached ? "·CACHE" : ""}
     </span>
@@ -60,14 +60,14 @@ export function PanelChrome({
   return (
     <div className="h-full flex flex-col overflow-hidden" style={{ background: "var(--bg-panel)" }}>
       <div
-        className="flex items-center justify-between px-2 py-1 border-b text-[11px] font-mono shrink-0"
+        className="flex items-center justify-between px-2 py-1 border-b text-[12px] font-mono shrink-0"
         style={{ borderColor: "var(--border-subtle)" }}
       >
         <span className="text-[var(--accent-amber)] tracking-wider">{title}</span>
         <ModeBadge meta={meta} />
       </div>
       {error ? (
-        <div className="p-3 text-xs font-mono text-[var(--semantic-down)]">{error}</div>
+        <div className="p-3 text-[13px] font-mono text-[var(--semantic-down)]">{error}</div>
       ) : (
         <div className="flex-1 overflow-auto">{children}</div>
       )}

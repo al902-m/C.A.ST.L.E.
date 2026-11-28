@@ -181,7 +181,7 @@ def build_provider_status(settings: Settings, cache: SQLiteTTLCache) -> dict[str
             "configured": True,
             "role": "CRYPTO spot primary (optional; keyless)",
             "status": "ready",
-            "detail": "CoinGecko public API — not Hyperliquid/Bloomberg",
+            "detail": "CoinGecko public API — not Hyperliquid / proprietary feeds",
             "remaining_budget": None,
         },
         {
@@ -189,7 +189,7 @@ def build_provider_status(settings: Settings, cache: SQLiteTTLCache) -> dict[str
             "configured": True,
             "role": "CRYPTO spot fallback (keyless public tickers)",
             "status": "ready",
-            "detail": "OKX /api/v5/market/tickers SPOT — not perps / not Bloomberg",
+            "detail": "OKX /api/v5/market/tickers SPOT — not perps / not proprietary terminal feeds",
             "remaining_budget": None,
         },
         # Phase 8 — risk overlays (reuse existing feeds; no new secrets)

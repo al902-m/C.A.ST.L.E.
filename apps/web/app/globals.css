@@ -85,7 +85,7 @@ body {
 
 .castle-dock .dv-tab {
   border-radius: 0 !important;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.04em;
 }
 
@@ -109,7 +109,7 @@ body {
 
 .castle-cmd [cmdk-group-heading] {
   padding: 0.5rem 0.75rem 0.25rem;
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--text-muted);

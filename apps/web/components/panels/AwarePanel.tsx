@@ -65,19 +65,19 @@ export function AwarePanel(props: Props) {
       {loading && !data ? (
         <Skeleton rows={8} />
       ) : (
-        <div className="h-full flex flex-col font-mono text-xs min-h-0">
+        <div className="h-full flex flex-col font-mono text-[13px] min-h-0">
           <div
             className="px-2.5 py-2.5 border-b shrink-0"
             style={{ borderColor: "var(--border-subtle)" }}
           >
             <div className="flex items-end gap-4">
               <div>
-                <div className="text-[9px] text-[var(--text-muted)] tracking-[0.14em]">INDEX</div>
+                <div className="text-[10px] text-[var(--text-muted)] tracking-[0.14em]">INDEX</div>
                 <div className="text-[28px] leading-none tabular mt-1" style={{ color: HEAT_COLOR[heat] }}>
                   {data?.score != null ? data.score.toFixed(0) : "—"}
                 </div>
                 <div
-                  className="text-[10px] tracking-[0.16em] mt-1.5 uppercase"
+                  className="text-[11px] tracking-[0.16em] mt-1.5 uppercase"
                   style={{ color: HEAT_COLOR[heat] }}
                 >
                   {heat}
@@ -92,7 +92,7 @@ export function AwarePanel(props: Props) {
                 />
               </div>
             </div>
-            <div className="mt-2 text-[10px] text-[var(--text-muted)] tabular tracking-wide">
+            <div className="mt-2 text-[11px] text-[var(--text-muted)] tabular tracking-wide">
               1H {data?.velocity_1h?.toFixed(0) ?? "—"}
               <span className="opacity-40"> · </span>
               24H {data?.velocity_24h?.toFixed(0) ?? "—"}
@@ -101,7 +101,7 @@ export function AwarePanel(props: Props) {
           </div>
 
           <div
-            className="flex items-center gap-3 px-2.5 py-1 text-[9px] tracking-[0.14em] text-[var(--text-muted)] border-b shrink-0"
+            className="flex items-center gap-3 px-2.5 py-1 text-[10px] tracking-[0.14em] text-[var(--text-muted)] border-b shrink-0"
             style={{ borderColor: "var(--border-subtle)" }}
           >
             <span>VECTORS</span>
@@ -133,11 +133,11 @@ export function AwarePanel(props: Props) {
                   <span className="ml-auto tabular text-[var(--text-primary)]">
                     {inp.available && inp.value != null ? inp.value.toFixed(0) : "—"}
                   </span>
-                  <span className="text-[9px] text-[var(--text-muted)] w-9 text-right tabular">
+                  <span className="text-[10px] text-[var(--text-muted)] w-9 text-right tabular">
                     {(inp.weight * 100).toFixed(0)}%
                   </span>
                   <span
-                    className="text-[9px] tracking-[0.12em] w-8 text-right"
+                    className="text-[10px] tracking-[0.12em] w-8 text-right"
                     style={{
                       color: inp.available ? "var(--text-muted)" : "var(--semantic-down)",
                     }}
@@ -145,7 +145,7 @@ export function AwarePanel(props: Props) {
                     {inp.available ? "OK" : "N/A"}
                   </span>
                 </div>
-                <div className="text-[10px] text-[var(--text-muted)] mt-0.5 tracking-wide">
+                <div className="text-[11px] text-[var(--text-muted)] mt-0.5 tracking-wide">
                   {inp.detail}
                 </div>
               </li>

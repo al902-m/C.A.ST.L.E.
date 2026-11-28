@@ -50,16 +50,16 @@ export function AisPanel(props: Props) {
       {loading && !data ? (
         <Skeleton rows={10} />
       ) : (
-        <div className="h-full flex flex-col font-mono text-xs min-h-0">
+        <div className="h-full flex flex-col font-mono text-[13px] min-h-0">
           <div
-            className="px-2 py-1 border-b text-[10px] text-[var(--text-muted)] tracking-wider shrink-0"
+            className="px-2 py-1 border-b text-[11px] text-[var(--text-muted)] tracking-wider shrink-0"
             style={{ borderColor: "var(--border-subtle)" }}
           >
             BBOX {data?.bbox?.map((n) => fmtNum(n, 2)).join(", ") ?? "—"} · {vessels.length} vessels
             {loading ? " · UPDATING" : ""}
           </div>
           <div
-            className="grid grid-cols-[72px_1fr_48px_48px_64px_64px] gap-0 px-2 py-1 text-[10px] text-[var(--text-muted)] tracking-wider border-b shrink-0"
+            className="grid grid-cols-[72px_1fr_48px_48px_64px_64px] gap-0 px-2 py-1 text-[11px] text-[var(--text-muted)] tracking-wider border-b shrink-0"
             style={{ borderColor: "var(--border-subtle)" }}
           >
             <span>MMSI</span>

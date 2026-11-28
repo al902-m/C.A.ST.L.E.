@@ -1,8 +1,8 @@
 {
   "name": "@castle/desktop",
-  "version": "0.12.2",
+  "version": "0.12.3",
   "private": true,
-  "description": "C.A.S.T.L.E. Windows Electron desktop (NSIS + sidecars + auto-update + audio + Phase 12 disclaimer/hardware; tip includes #14+#15; 0.12.2 existing-install Update/Remove/Reinstall)",
+  "description": "C.A.S.T.L.E. Windows Electron desktop (NSIS + sidecars + auto-update + audio + Phase 12 disclaimer/hardware; tip includes #14+#15; 0.12.3 existing-install Update/Remove/Reinstall); UI maps/onboarding/type polish",
   "main": "main.js",
   "author": "C.A.S.T.L.E.",
   "scripts": {
@@ -25,7 +25,7 @@
   "build": {
     "appId": "com.castle.workstation",
     "productName": "C.A.S.T.L.E.",
-    "copyright": "Personal use — not affiliated with Bloomberg L.P.",
+    "copyright": "Personal use \u2014 independent research workstation; not affiliated with commercial market-data vendors.",
     "electronVersion": "33.4.11",
     "npmRebuild": false,
     "nodeGypRebuild": false,
@@ -130,7 +130,8 @@
     "asar": true,
     "compression": "maximum",
     "asarUnpack": [
-      "**/*.node"
+      "**/*.node",
+      "**/assets/audio/**"
     ]
   }
 }

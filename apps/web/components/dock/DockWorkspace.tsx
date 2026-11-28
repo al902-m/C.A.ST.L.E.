@@ -56,7 +56,7 @@ export function DockWorkspace() {
       threat: ThreatPanel,
       // fallback empty
       empty: (_props: IDockviewPanelProps) => (
-        <div className="p-3 font-mono text-xs text-[var(--text-muted)]">Empty pane</div>
+        <div className="p-3 font-mono text-[13px] text-[var(--text-muted)]">Empty pane</div>
       ),
     }),
     [],

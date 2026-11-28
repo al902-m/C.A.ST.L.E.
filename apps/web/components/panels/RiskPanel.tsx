@@ -113,10 +113,10 @@ export function RiskPanel(props: Props) {
       {loading && !data ? (
         <Skeleton rows={12} />
       ) : (
-        <div className="h-full flex flex-col font-mono text-xs min-h-0">
+        <div className="h-full flex flex-col font-mono text-[13px] min-h-0">
           {/* Category toggles — dense terminal strip, not pills */}
           <div
-            className="flex items-center gap-0 border-b shrink-0 text-[10px] tracking-wider"
+            className="flex items-center gap-0 border-b shrink-0 text-[11px] tracking-wider"
             style={{ borderColor: "var(--border-subtle)" }}
           >
             {(RISK_CATEGORIES as readonly RiskCategory[]).map((cat) => {
@@ -168,7 +168,7 @@ export function RiskPanel(props: Props) {
             <div className="min-h-0 overflow-auto">
               <table className="w-full tabular">
                 <thead>
-                  <tr className="text-[10px] text-[var(--text-muted)] tracking-wider sticky top-0 bg-[var(--bg-panel)]">
+                  <tr className="text-[11px] text-[var(--text-muted)] tracking-wider sticky top-0 bg-[var(--bg-panel)]">
                     <th className="text-left px-2 py-1 font-normal">CAT</th>
                     <th className="text-left px-2 py-1 font-normal">EVENT</th>
                     <th className="text-right px-2 py-1 font-normal">SEV</th>
@@ -226,7 +226,7 @@ export function RiskPanel(props: Props) {
 
           {/* Detail + impact strip + provenance */}
           <div
-            className="border-t shrink-0 px-2 py-1.5 space-y-1 text-[10px]"
+            className="border-t shrink-0 px-2 py-1.5 space-y-1 text-[11px]"
             style={{ borderColor: "var(--border-subtle)" }}
           >
             {selected ? (

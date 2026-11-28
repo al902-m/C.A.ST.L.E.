@@ -197,11 +197,11 @@ export function CommandPalette() {
             className="flex-1 bg-transparent outline-none py-3 text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
             autoFocus
           />
-          <kbd className="text-[10px] text-[var(--text-muted)] tracking-wider">GO ↵</kbd>
+          <kbd className="text-[11px] text-[var(--text-muted)] tracking-wider">GO ↵</kbd>
         </div>
 
         <Command.List className="max-h-80 overflow-auto p-1">
-          <Command.Empty className="px-3 py-4 text-[var(--text-muted)] text-xs">
+          <Command.Empty className="px-3 py-4 text-[var(--text-muted)] text-[13px]">
             Type a mnemonic — e.g. AAPL GP, EQS, AAPL COMP, PORT
           </Command.Empty>
 
@@ -215,7 +215,7 @@ export function CommandPalette() {
                   className="castle-cmd-item"
                 >
                   <span className="text-[var(--accent-amber)]">{parsed.ticker}</span> {m}
-                  <span className="ml-auto text-[var(--text-muted)] text-[10px]">
+                  <span className="ml-auto text-[var(--text-muted)] text-[11px]">
                     {MNEMONIC_LABELS[m]}
                   </span>
                 </Command.Item>
@@ -259,22 +259,22 @@ export function CommandPalette() {
                 <span className="text-[var(--accent-amber)] w-14 inline-block">{m}</span>
                 <span className="text-[var(--text-muted)]">{MNEMONIC_LABELS[m]}</span>
                 {(EXPANSION_MNEMONICS as readonly string[]).includes(m) && (
-                  <span className="ml-auto text-[9px] tracking-wider text-[var(--text-muted)]">
+                  <span className="ml-auto text-[10px] tracking-wider text-[var(--text-muted)]">
                     P5
                   </span>
                 )}
                 {(DESK_MNEMONICS as readonly string[]).includes(m) && (
-                  <span className="ml-auto text-[9px] tracking-wider text-[var(--text-muted)]">
+                  <span className="ml-auto text-[10px] tracking-wider text-[var(--text-muted)]">
                     P6
                   </span>
                 )}
                 {(RISK_MNEMONICS as readonly string[]).includes(m) && (
-                  <span className="ml-auto text-[9px] tracking-wider text-[var(--text-muted)]">
+                  <span className="ml-auto text-[10px] tracking-wider text-[var(--text-muted)]">
                     P8
                   </span>
                 )}
                 {(SOCIAL_MNEMONICS as readonly string[]).includes(m) && (
-                  <span className="ml-auto text-[9px] tracking-wider text-[var(--text-muted)]">
+                  <span className="ml-auto text-[10px] tracking-wider text-[var(--text-muted)]">
                     P11
                   </span>
                 )}

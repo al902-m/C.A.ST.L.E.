@@ -106,9 +106,9 @@ export function ThreatPanel(props: Props) {
       {loading && !data ? (
         <Skeleton rows={10} />
       ) : (
-        <div className="h-full flex flex-col font-mono text-xs min-h-0">
+        <div className="h-full flex flex-col font-mono text-[13px] min-h-0">
           <div
-            className="flex items-center border-b shrink-0 text-[9px] tracking-[0.14em]"
+            className="flex items-center border-b shrink-0 text-[10px] tracking-[0.14em]"
             style={{ borderColor: "var(--border-subtle)" }}
           >
             {CONTEXTS.map((c) => {
@@ -142,7 +142,7 @@ export function ThreatPanel(props: Props) {
             className="px-2.5 py-2.5 border-b shrink-0"
             style={{ borderColor: "var(--border-subtle)" }}
           >
-            <div className="text-[9px] text-[var(--text-muted)] tracking-[0.14em]">
+            <div className="text-[10px] text-[var(--text-muted)] tracking-[0.14em]">
               {metricLabel}
               <span className="opacity-40"> · </span>
               HEURISTIC
@@ -152,11 +152,11 @@ export function ThreatPanel(props: Props) {
               <span className="text-[28px] leading-none tabular text-[var(--accent-amber)]">
                 {data?.metric_pct != null ? `${data.metric_pct.toFixed(0)}%` : "—"}
               </span>
-              <span className="text-[10px] text-[var(--text-muted)] tabular tracking-wide">
+              <span className="text-[11px] text-[var(--text-muted)] tabular tracking-wide">
                 conf {data?.confidence_pct != null ? `${data.confidence_pct.toFixed(0)}%` : "—"}
               </span>
               {data?.direction ? (
-                <span className="text-[10px] tracking-[0.12em] text-[var(--text-muted)] uppercase">
+                <span className="text-[11px] tracking-[0.12em] text-[var(--text-muted)] uppercase">
                   {data.direction.replace("_", " ")}
                 </span>
               ) : null}
@@ -168,7 +168,7 @@ export function ThreatPanel(props: Props) {
 
           {showMethod ? (
             <div
-              className="px-2.5 py-2 border-b text-[10px] shrink-0 max-h-32 overflow-auto"
+              className="px-2.5 py-2 border-b text-[11px] shrink-0 max-h-32 overflow-auto"
               style={{ borderColor: "var(--border-subtle)" }}
             >
               <div className="tracking-[0.14em] text-[var(--text-muted)] mb-1.5">WEIGHTS</div>
@@ -187,7 +187,7 @@ export function ThreatPanel(props: Props) {
           ) : null}
 
           <div
-            className="flex items-center gap-3 px-2.5 py-1 text-[9px] tracking-[0.14em] text-[var(--text-muted)] border-b shrink-0"
+            className="flex items-center gap-3 px-2.5 py-1 text-[10px] tracking-[0.14em] text-[var(--text-muted)] border-b shrink-0"
             style={{ borderColor: "var(--border-subtle)" }}
           >
             <span>INPUTS</span>
@@ -220,7 +220,7 @@ export function ThreatPanel(props: Props) {
                     {inp.available && inp.value != null ? inp.value.toFixed(0) : "—"}
                   </span>
                   <span
-                    className="text-[9px] tracking-[0.12em] w-8 text-right"
+                    className="text-[10px] tracking-[0.12em] w-8 text-right"
                     style={{
                       color: inp.available ? "var(--text-muted)" : "var(--semantic-down)",
                     }}
@@ -228,7 +228,7 @@ export function ThreatPanel(props: Props) {
                     {inp.available ? "OK" : "N/A"}
                   </span>
                 </div>
-                <div className="text-[10px] text-[var(--text-muted)] mt-0.5 tracking-wide">
+                <div className="text-[11px] text-[var(--text-muted)] mt-0.5 tracking-wide">
                   {inp.detail}
                 </div>
               </li>
@@ -236,7 +236,7 @@ export function ThreatPanel(props: Props) {
           </ul>
 
           <div
-            className="px-2.5 py-2 text-[9px] text-[var(--text-muted)] border-t shrink-0 leading-snug tracking-wide"
+            className="px-2.5 py-2 text-[10px] text-[var(--text-muted)] border-t shrink-0 leading-snug tracking-wide"
             style={{ borderColor: "var(--border-subtle)" }}
           >
             {data?.disclaimer ??

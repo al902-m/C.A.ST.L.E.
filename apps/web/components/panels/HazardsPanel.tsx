@@ -57,9 +57,9 @@ export function HazardsPanel(_props: Props) {
       {loading && !data ? (
         <Skeleton rows={10} />
       ) : (
-        <div className="h-full flex flex-col font-mono text-xs min-h-0">
+        <div className="h-full flex flex-col font-mono text-[13px] min-h-0">
           <div
-            className="grid grid-cols-[52px_minmax(0,110px)_minmax(0,1fr)_48px_88px] gap-x-2 px-2 py-1 text-[10px] text-[var(--text-muted)] tracking-wider border-b shrink-0"
+            className="grid grid-cols-[52px_minmax(0,110px)_minmax(0,1fr)_48px_88px] gap-x-2 px-2 py-1 text-[11px] text-[var(--text-muted)] tracking-wider border-b shrink-0"
             style={{ borderColor: "var(--border-subtle)" }}
           >
             <span>SRC</span>

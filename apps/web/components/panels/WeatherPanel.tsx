@@ -52,13 +52,13 @@ export function WeatherPanel(props: Props) {
       {loading ? (
         <Skeleton />
       ) : (
-        <div className="font-mono text-xs h-full flex flex-col">
+        <div className="font-mono text-[13px] h-full flex flex-col">
           <div
             className="px-3 py-3 border-b grid grid-cols-2 gap-2"
             style={{ borderColor: "var(--border-subtle)" }}
           >
             <div>
-              <div className="text-[10px] text-[var(--text-muted)] tracking-wider">TEMP</div>
+              <div className="text-[11px] text-[var(--text-muted)] tracking-wider">TEMP</div>
               <div className="text-2xl tabular text-[var(--text-primary)]">
                 {fmtNum(cur?.temperature_c, 1)}
                 <span className="text-sm text-[var(--text-muted)]"> °C</span>
@@ -74,20 +74,20 @@ export function WeatherPanel(props: Props) {
                 <span className="text-[var(--text-muted)]">RH </span>
                 <span className="tabular">{fmtNum(cur?.humidity_pct, 0)}%</span>
               </div>
-              <div className="text-[10px] text-[var(--text-muted)]">{fmtTs(cur?.observed_at)}</div>
+              <div className="text-[11px] text-[var(--text-muted)]">{fmtTs(cur?.observed_at)}</div>
             </div>
           </div>
 
           <div className="px-2 py-2 border-b overflow-x-auto" style={{ borderColor: "var(--border-subtle)" }}>
-            <div className="text-[10px] text-[var(--text-muted)] tracking-wider px-1 mb-1">HOURLY</div>
+            <div className="text-[11px] text-[var(--text-muted)] tracking-wider px-1 mb-1">HOURLY</div>
             <div className="flex gap-3 min-w-max">
               {hours.map((h) => (
                 <div key={h.time} className="text-center w-14">
-                  <div className="text-[10px] text-[var(--text-muted)] tabular">
+                  <div className="text-[11px] text-[var(--text-muted)] tabular">
                     {h.time.slice(11, 16)}
                   </div>
                   <div className="tabular">{fmtNum(h.temperature_c, 0)}°</div>
-                  <div className="text-[10px] text-[var(--text-muted)] tabular">
+                  <div className="text-[11px] text-[var(--text-muted)] tabular">
                     {fmtNum(h.precipitation_mm, 1)}mm
                   </div>
                 </div>
@@ -96,7 +96,7 @@ export function WeatherPanel(props: Props) {
           </div>
 
           <div className="flex-1 overflow-auto">
-            <div className="text-[10px] text-[var(--text-muted)] tracking-wider px-3 py-1">ALERTS</div>
+            <div className="text-[11px] text-[var(--text-muted)] tracking-wider px-3 py-1">ALERTS</div>
             <ul className="divide-y" style={{ borderColor: "var(--border-subtle)" }}>
               {(data?.alerts ?? []).map((a, i) => (
                 <li
@@ -106,7 +106,7 @@ export function WeatherPanel(props: Props) {
                 >
                   <div className="text-[var(--accent-amber)]">{a.event}</div>
                   {a.headline && (
-                    <div className="text-[var(--text-muted)] text-[10px] mt-0.5">{a.headline}</div>
+                    <div className="text-[var(--text-muted)] text-[11px] mt-0.5">{a.headline}</div>
                   )}
                 </li>
               ))}

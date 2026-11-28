@@ -16,7 +16,7 @@ function VectorBadge({ v }: { v: SocVectorStatus }) {
   const tone = v.available ? "var(--text-muted)" : "var(--semantic-down)";
   return (
     <span
-      className="text-[9px] tracking-[0.12em] tabular"
+      className="text-[10px] tracking-[0.12em] tabular"
       style={{ color: tone }}
       title={v.detail}
     >
@@ -75,7 +75,7 @@ export function SocPanel(props: Props) {
       {loading && !data ? (
         <Skeleton rows={10} />
       ) : (
-        <div className="h-full flex flex-col min-h-0 font-mono text-xs">
+        <div className="h-full flex flex-col min-h-0 font-mono text-[13px]">
           <div
             className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2.5 py-1 border-b shrink-0"
             style={{ borderColor: "var(--border-subtle)" }}
@@ -83,7 +83,7 @@ export function SocPanel(props: Props) {
             {(data?.vectors ?? []).map((v) => (
               <VectorBadge key={v.id} v={v} />
             ))}
-            <span className="ml-auto flex items-center gap-2 text-[9px] tracking-[0.14em]">
+            <span className="ml-auto flex items-center gap-2 text-[10px] tracking-[0.14em]">
               <button
                 type="button"
                 className="text-[var(--text-muted)] hover:text-[var(--accent-amber)]"
@@ -101,7 +101,7 @@ export function SocPanel(props: Props) {
             </span>
           </div>
           <div
-            className="px-2.5 py-1 text-[9px] tracking-[0.14em] text-[var(--text-muted)] shrink-0 border-b"
+            className="px-2.5 py-1 text-[10px] tracking-[0.14em] text-[var(--text-muted)] shrink-0 border-b"
             style={{ borderColor: "var(--border-subtle)" }}
           >
             PUBLIC HEADLINE PROXIES
@@ -122,7 +122,7 @@ export function SocPanel(props: Props) {
                   style={{ borderColor: "var(--border-subtle)" }}
                 >
                   <div className="flex gap-2 items-start">
-                    <span className="text-[9px] text-[var(--text-muted)] tracking-[0.12em] shrink-0 w-12 mt-0.5 uppercase tabular">
+                    <span className="text-[10px] text-[var(--text-muted)] tracking-[0.12em] shrink-0 w-12 mt-0.5 uppercase tabular">
                       {item.vector}
                     </span>
                     <div className="min-w-0 flex-1">
@@ -138,7 +138,7 @@ export function SocPanel(props: Props) {
                       ) : (
                         <span className="font-mono line-clamp-2 leading-snug">{item.headline}</span>
                       )}
-                      <div className="text-[10px] text-[var(--text-muted)] mt-0.5 tabular tracking-wide">
+                      <div className="text-[11px] text-[var(--text-muted)] mt-0.5 tabular tracking-wide">
                         {[item.source, fmtTs(item.published_at)].filter(Boolean).join("  ·  ")}
                       </div>
                     </div>

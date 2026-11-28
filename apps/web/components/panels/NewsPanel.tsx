@@ -64,7 +64,7 @@ export function NewsPanel(props: Props) {
         <div className="h-full flex flex-col min-h-0">
           {debouncedTicker && (
             <div
-              className="flex items-center gap-2 px-3 py-1.5 border-b text-[10px] font-mono shrink-0"
+              className="flex items-center gap-2 px-3 py-1.5 border-b text-[11px] font-mono shrink-0"
               style={{ borderColor: "var(--border-subtle)" }}
             >
               <span className="text-[var(--text-muted)] tracking-wider">SENTIMENT</span>
@@ -82,19 +82,19 @@ export function NewsPanel(props: Props) {
               items={items}
               rowHeight={56}
               empty={
-                <div className="px-3 py-4 text-[var(--text-muted)] font-mono text-xs">No headlines</div>
+                <div className="px-3 py-4 text-[var(--text-muted)] font-mono text-[13px]">No headlines</div>
               }
               renderRow={(item: NewsItem) => {
                 const sent = sentimentLabel(item.sentiment);
                 return (
                   <div
-                    className="px-3 py-2 h-full border-b font-mono text-xs"
+                    className="px-3 py-2 h-full border-b font-mono text-[13px]"
                     style={{ borderColor: "var(--border-subtle)" }}
                   >
                     <div className="flex gap-2 items-start">
                       {item.sentiment != null && (
                         <span
-                          className="text-[9px] tracking-wider shrink-0 mt-0.5 w-8"
+                          className="text-[10px] tracking-wider shrink-0 mt-0.5 w-8"
                           style={{ color: sent.color }}
                           title={`sentiment ${item.sentiment.toFixed(3)}`}
                         >
@@ -114,7 +114,7 @@ export function NewsPanel(props: Props) {
                         ) : (
                           <span className="line-clamp-2 leading-snug">{item.headline}</span>
                         )}
-                        <div className="text-[10px] text-[var(--text-muted)] mt-0.5 tabular">
+                        <div className="text-[11px] text-[var(--text-muted)] mt-0.5 tabular">
                           {[item.source, fmtTs(item.published_at)].filter(Boolean).join(" · ")}
                         </div>
                       </div>

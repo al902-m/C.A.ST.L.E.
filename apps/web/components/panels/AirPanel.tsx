@@ -81,7 +81,7 @@ export function AirPanel(props: Props) {
         <Skeleton rows={10} />
       ) : (
         <div
-          className="h-full flex flex-col font-mono text-xs min-h-0"
+          className="h-full flex flex-col font-mono text-[13px] min-h-0"
           style={
             gpuCompositing
               ? { transform: "translateZ(0)", willChange: "transform" }
@@ -90,7 +90,7 @@ export function AirPanel(props: Props) {
           data-castle-gpu={gpuCompositing ? "1" : "0"}
         >
           <div
-            className="px-2 py-1 border-b text-[10px] text-[var(--text-muted)] tracking-wider shrink-0"
+            className="px-2 py-1 border-b text-[11px] text-[var(--text-muted)] tracking-wider shrink-0"
             style={{ borderColor: "var(--border-subtle)" }}
           >
             ADS-B · cargo callsign filter · {aircraft.length}/{gfx.airRowLimit} · refresh{" "}
@@ -99,7 +99,7 @@ export function AirPanel(props: Props) {
             {loading ? " · UPDATING" : ""}
           </div>
           <div
-            className="grid grid-cols-[72px_64px_1fr_56px_56px_48px] gap-0 px-2 py-1 text-[10px] text-[var(--text-muted)] tracking-wider border-b shrink-0"
+            className="grid grid-cols-[72px_64px_1fr_56px_56px_48px] gap-0 px-2 py-1 text-[11px] text-[var(--text-muted)] tracking-wider border-b shrink-0"
             style={{ borderColor: "var(--border-subtle)" }}
           >
             <span>CS</span>

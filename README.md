@@ -1,6 +1,6 @@
 # C.A.S.T.L.E.
 
-Personal financial workstation (Bloomberg-*style* interaction model — **not** Bloomberg-branded).
+Personal financial workstation (institutional terminal-style interaction model — independent product branding).
 
 **Phase:** 1–12 — MVP widgets, expansion modules, desk tools, desktop (Electron), risk overlays (GEO / RISK), sparse UI cues + welcome voice, social awareness + threat assessment (free/open sources), Windows pack harden, first-run disclaimer + graphics profiles.
 
@@ -210,7 +210,7 @@ Signup links: project **castle-api-keys** sheet.
 | WX | Open-Meteo | NWS / ECCC alerts |
 | AIS | aisstream (if key SET) | Open Waters (keyless) |
 | AIR | OpenSky + cargo callsign filter | airplanes.live / adsb.lol |
-| CRYPTO | CoinGecko spot | OKX public SPOT tickers (not Hyperliquid/Bloomberg perps) |
+| CRYPTO | CoinGecko spot | OKX public SPOT tickers (not Hyperliquid / proprietary perps) |
 | EQS | Cached FA fields + stub universe (FMP company-screener when free-tier allows; 402 gated) | stub mega-caps |
 | COMP | Curated peer map / FMP stock-peers (≤1 call) + cache-only peer FA | industry-cache / stub |
 | PORT | localStorage notepad | — (not OMS) |
@@ -224,4 +224,4 @@ OpenBB is listed as optional in `apps/api/requirements.txt`; Phase 2 ships thin 
 
 ## License / posture
 
-Personal free-tier use. Respect each provider’s ToS and rate limits. No affiliation with Bloomberg L.P.
+Personal free-tier use. Respect each provider’s ToS and rate limits. Independent research desk — no affiliation with commercial market-data terminal vendors.

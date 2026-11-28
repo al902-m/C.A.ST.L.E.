@@ -171,7 +171,7 @@ export function WatchlistPanel(_props: IDockviewPanelProps) {
       {loading ? (
         <Skeleton rows={8} />
       ) : (
-        <table className="w-full text-xs font-mono tabular">
+        <table className="w-full text-[13px] font-mono tabular">
           <thead>
             {table.getHeaderGroups().map((hg) => (
               <tr key={hg.id} className="text-[var(--text-muted)] text-left">

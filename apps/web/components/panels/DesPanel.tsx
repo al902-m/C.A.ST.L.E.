@@ -50,7 +50,7 @@ export function DesPanel(props: Props) {
       {loading ? (
         <Skeleton />
       ) : (
-        <div className="p-3 font-mono text-xs space-y-3">
+        <div className="p-3 font-mono text-[13px] space-y-3">
           <div>
             <div className="text-sm text-[var(--text-primary)]">{data?.name ?? ticker}</div>
             <div className="text-[var(--text-muted)]">
@@ -92,7 +92,7 @@ export function DesPanel(props: Props) {
 
           {(data?.filings?.length || edgarBrowse) && (
             <div className="border-t pt-2 space-y-1" style={{ borderColor: "var(--border-subtle)" }}>
-              <div className="text-[10px] text-[var(--text-muted)] tracking-wider">SEC</div>
+              <div className="text-[11px] text-[var(--text-muted)] tracking-wider">SEC</div>
               {edgarBrowse && (
                 <a
                   href={edgarBrowse}

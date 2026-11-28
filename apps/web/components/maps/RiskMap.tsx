@@ -8,6 +8,7 @@ import {
   prefersGpuCompositing,
   type GraphicsBudgets,
 } from "@/lib/desktopHardware";
+import { WORLD_LAND_PATH } from "./worldLandPath";
 
 const CAT_COLOR: Record<RiskCategoryId, string> = {
   NATURAL: "var(--risk-natural)",
@@ -100,7 +101,18 @@ export function RiskMap({
         role="img"
         aria-label={`Risk overlap map · ${gfx.mapDensity}`}
       >
-        {/* Sparse lat/lon grid — thin hairlines only */}
+        {/* OLED ocean wash */}
+        <rect x={0} y={0} width={360} height={180} fill="var(--bg-root)" />
+        {/* Geographic basemap — Natural Earth 110m land (equirectangular) */}
+        <path
+          d={WORLD_LAND_PATH}
+          fill="rgba(42, 45, 56, 0.72)"
+          stroke="rgba(154, 160, 166, 0.28)"
+          strokeWidth={0.35}
+          strokeLinejoin="round"
+          pointerEvents="none"
+        />
+        {/* Sparse lat/lon grid — thin hairlines over coasts */}
         {[-60, -30, 0, 30, 60].map((lat) => {
           const { y } = project(lat, 0);
           return (
@@ -112,6 +124,7 @@ export function RiskMap({
               y2={y}
               stroke="var(--border-subtle)"
               strokeWidth={0.25}
+              opacity={0.55}
             />
           );
         })}
@@ -126,6 +139,7 @@ export function RiskMap({
               y2={180}
               stroke="var(--border-subtle)"
               strokeWidth={0.25}
+              opacity={0.55}
             />
           );
         })}
@@ -137,6 +151,7 @@ export function RiskMap({
           y2={project(0, 0).y}
           stroke="var(--border-subtle)"
           strokeWidth={0.45}
+          opacity={0.75}
         />
         <line
           x1={project(0, 0).x}
@@ -145,6 +160,7 @@ export function RiskMap({
           y2={180}
           stroke="var(--border-subtle)"
           strokeWidth={0.45}
+          opacity={0.75}
         />
 
         {/* Overlap stacked badges (behind markers) */}
@@ -219,7 +235,7 @@ export function RiskMap({
       {/* Mono hover strip — no floating consumer cards */}
       {hoverEv && (
         <div
-          className="absolute left-1 bottom-1 right-1 px-2 py-1 text-[10px] tracking-wider truncate border"
+          className="absolute left-1 bottom-1 right-1 px-2 py-1 text-[11px] tracking-wider truncate border"
           style={{
             borderColor: "var(--border-subtle)",
             background: "rgba(18,19,24,0.92)",

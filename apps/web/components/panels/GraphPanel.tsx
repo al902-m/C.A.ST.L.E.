@@ -308,7 +308,7 @@ export function GraphPanel(props: Props) {
 
         {hint && (
           <div
-            className="flex flex-wrap gap-x-3 gap-y-0.5 px-2 py-1 text-[10px] font-mono tabular text-[var(--text-muted)] shrink-0 border-b"
+            className="flex flex-wrap gap-x-3 gap-y-0.5 px-2 py-1 text-[11px] font-mono tabular text-[var(--text-muted)] shrink-0 border-b"
             style={{ borderColor: "var(--border-subtle)" }}
           >
             <span>O {fmtNum(hint.o)}</span>
@@ -330,7 +330,7 @@ export function GraphPanel(props: Props) {
         )}
 
         {(!loading && (!bars?.bars?.length || bars.meta.mode === "STUB")) && (
-          <div className="px-2 py-1 text-[10px] font-mono text-[var(--text-muted)] shrink-0">
+          <div className="px-2 py-1 text-[11px] font-mono text-[var(--text-muted)] shrink-0">
             {bars?.meta.mode === "STUB"
               ? "STUB bars — Alpaca empty; Finnhub/Twelve fallback unavailable"
               : "No bars"}

@@ -44,10 +44,10 @@ export function CryptoPanel(props: Props) {
       {loading ? (
         <Skeleton rows={8} />
       ) : (
-        <table className="w-full text-xs font-mono tabular">
+        <table className="w-full text-[13px] font-mono tabular">
           <thead>
             <tr
-              className="text-[10px] text-[var(--text-muted)] tracking-wider border-b"
+              className="text-[11px] text-[var(--text-muted)] tracking-wider border-b"
               style={{ borderColor: "var(--border-subtle)" }}
             >
               <th className="text-left px-2 py-1 font-normal">SYM</th>
