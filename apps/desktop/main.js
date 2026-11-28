@@ -25,6 +25,7 @@ const {
   userEnvExists,
 } = require("./sidecar");
 const { setupAutoUpdater } = require("./updater");
+const { createAudioMixer } = require("./audio");
 
 const PRODUCT = "C.A.S.T.L.E.";
 
@@ -35,6 +36,8 @@ let tray = null;
 let quitting = false;
 /** @type {{ enabled: boolean, check?: () => void, quitAndInstall?: Function } | null} */
 let updaterHandle = null;
+/** @type {ReturnType<typeof createAudioMixer> | null} */
+let audioMixer = null;
 /** @type {(value?: unknown) => void} */
 let resolveFirstRun = () => {};
 
@@ -165,6 +168,14 @@ function registerIpc() {
       return { ok: false, error: err?.message || String(err) };
     }
   });
+  // Phase 10 — renderer sparse cues (affirm / tick / alert / error)
+  ipcMain.handle("castle:audio-play", async (_event, cue) => {
+    try {
+      return audioMixer?.play?.(cue) || { played: false, reason: "no-mixer" };
+    } catch (err) {
+      return { played: false, error: err?.message || String(err) };
+    }
+  });
 }
 
 function waitForFirstRun() {
@@ -189,10 +200,13 @@ async function boot() {
 
   await app.whenReady();
   app.setName(PRODUCT);
-  registerIpc();
 
   process.env.CASTLE_USER_DATA = app.getPath("userData");
   if (app.isPackaged) process.env.CASTLE_PACKAGED = "1";
+
+  // Phase 10 audio — stub mixer (welcome + sparse dings); no-op until assets land
+  audioMixer = createAudioMixer({ userDataPath: process.env.CASTLE_USER_DATA });
+  registerIpc();
 
   console.log(`[desktop] ${PRODUCT}`);
   console.log(`[desktop] userData=${process.env.CASTLE_USER_DATA}`);
@@ -215,10 +229,18 @@ async function boot() {
 
   updaterHandle = setupAutoUpdater({
     getMainWindow: () => mainWindow,
+    onUpdateDownloaded: () => audioMixer?.playUpdateReady?.(),
   });
 
   createTray(webUrl);
   createWindow(webUrl);
+
+  // Phase 10: welcome voice after shell URL is up (silent until assets exist)
+  try {
+    audioMixer?.playWelcomeIfEnabled?.();
+  } catch {
+    /* never block boot */
+  }
 }
 
 app.on("before-quit", () => {

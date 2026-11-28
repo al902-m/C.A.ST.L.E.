@@ -1,6 +1,7 @@
 # Build relocatable Windows sidecars into apps/desktop/resources-build
 # for electron-builder extraResources. Run on windows-latest (or local Win).
 # Usage:  powershell -File scripts\pack-win-resources.ps1
+# ASCII-only strings (avoid em-dash / ellipsis — breaks Windows PowerShell parsing).
 
 $ErrorActionPreference = "Stop"
 $Root = Resolve-Path (Join-Path $PSScriptRoot "..")
@@ -16,19 +17,19 @@ if (Test-Path $Out) { Remove-Item -Recurse -Force $Out }
 New-Item -ItemType Directory -Force -Path $WebOut, $ApiOut, $PyOut | Out-Null
 
 # --- Web: Next.js static export ---
-Write-Host "Building Next.js static export…"
+Write-Host "Building Next.js static export..."
 $env:CASTLE_DESKTOP_STATIC = "1"
 $env:NEXT_PUBLIC_API_URL = "http://127.0.0.1:8000"
 npm run build --workspace=@castle/web
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $NextOut = Join-Path $Root "apps\web\out"
 if (-not (Test-Path $NextOut)) {
-  throw "Expected apps/web/out from next export — missing"
+  throw "Expected apps/web/out from next export - missing"
 }
 Copy-Item -Recurse -Force (Join-Path $NextOut "*") $WebOut
 
 # --- API sources ---
-Write-Host "Copying FastAPI app…"
+Write-Host "Copying FastAPI app..."
 Copy-Item -Recurse -Force (Join-Path $Root "apps\api\app") (Join-Path $ApiOut "app")
 Copy-Item -Force (Join-Path $Root "apps\api\requirements.txt") (Join-Path $ApiOut "requirements.txt")
 
@@ -36,7 +37,7 @@ Copy-Item -Force (Join-Path $Root "apps\api\requirements.txt") (Join-Path $ApiOu
 $PyVer = if ($env:CASTLE_PYTHON_EMBED_VERSION) { $env:CASTLE_PYTHON_EMBED_VERSION } else { "3.12.8" }
 $PyZip = Join-Path $env:TEMP "python-$PyVer-embed-amd64.zip"
 $PyUrl = "https://www.python.org/ftp/python/$PyVer/python-$PyVer-embed-amd64.zip"
-Write-Host "Downloading embeddable Python $PyVer…"
+Write-Host "Downloading embeddable Python $PyVer..."
 Invoke-WebRequest -Uri $PyUrl -OutFile $PyZip
 Expand-Archive -Path $PyZip -DestinationPath $PyOut -Force
 

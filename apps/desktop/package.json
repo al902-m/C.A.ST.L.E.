@@ -37,6 +37,7 @@
       "sidecar.js",
       "paths.js",
       "updater.js",
+      "audio.js",
       "static-server.js",
       "first-run.html",
       "assets/**/*",

@@ -9,7 +9,10 @@
 const { app, dialog, BrowserWindow } = require("electron");
 
 /**
- * @param {{ getMainWindow?: () => import('electron').BrowserWindow | null }} [opts]
+ * @param {{
+ *   getMainWindow?: () => import('electron').BrowserWindow | null,
+ *   onUpdateDownloaded?: () => void,
+ * }} [opts]
  */
 function setupAutoUpdater(opts = {}) {
   if (!app.isPackaged) {
@@ -69,6 +72,11 @@ function setupAutoUpdater(opts = {}) {
     }
   });
   autoUpdater.on("update-downloaded", (info) => {
+    try {
+      opts.onUpdateDownloaded?.();
+    } catch {
+      /* Phase 10 ding — never block */
+    }
     notify(
       "Update ready",
       info?.version

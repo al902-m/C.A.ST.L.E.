@@ -18,6 +18,11 @@ contextBridge.exposeInMainWorld("castleDesktop", {
   platform: "win32",
   userDataPath: userDataFromArgv(),
   saveFirstRunEnv: (keys) => ipcRenderer.invoke("castle:save-first-run-env", keys),
+  // Phase 10 audio hooks (renderer → later IPC); no-op surface for now
+  audio: {
+    /** @param {"affirm"|"tick"|"alert"|"error"} cue */
+    play: (cue) => ipcRenderer.invoke("castle:audio-play", cue).catch(() => ({ played: false })),
+  },
   onUpdater: (handler) => {
     if (typeof handler !== "function") return () => {};
     const listener = (_event, payload) => handler(payload);
