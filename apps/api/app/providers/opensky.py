@@ -55,7 +55,8 @@ async def fetch_states(
         "filter": "cargo" if cargo_only else "all",
     }
     try:
-        async with httpx.AsyncClient(timeout=6.0) as client:
+        # Short timeout — AIR races airplanes.live; don't block the desk
+        async with httpx.AsyncClient(timeout=4.0) as client:
             resp = await client.get(STATES, params=params or None)
             if resp.status_code == 429:
                 return ProviderResult(

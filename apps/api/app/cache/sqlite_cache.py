@@ -97,6 +97,41 @@ class SQLiteTTLCache:
             finally:
                 conn.close()
 
+    def get_stale(self, key: str, *, max_stale_seconds: float | None = None) -> dict[str, Any] | None:
+        """Return an expired entry for stale-while-revalidate (desk never blocks on cold upstream)."""
+        with self._lock:
+            conn = self._connect()
+            try:
+                row = conn.execute(
+                    "SELECT key, payload_json, fetched_at, ttl_seconds, provider, http_etag "
+                    "FROM cache_entries WHERE key = ?",
+                    (key,),
+                ).fetchone()
+                if row is None:
+                    return None
+                fetched_at = datetime.fromisoformat(row["fetched_at"])
+                age = (_utcnow() - fetched_at).total_seconds()
+                ttl = int(row["ttl_seconds"])
+                if age <= ttl:
+                    # Still fresh — callers should prefer get(); treat as soft hit
+                    expired = False
+                else:
+                    expired = True
+                    if max_stale_seconds is not None and age > ttl + max_stale_seconds:
+                        return None
+                return {
+                    "key": row["key"],
+                    "payload": json.loads(row["payload_json"]),
+                    "fetched_at": row["fetched_at"],
+                    "ttl_seconds": ttl,
+                    "provider": row["provider"],
+                    "http_etag": row["http_etag"],
+                    "age_seconds": age,
+                    "expired": expired,
+                }
+            finally:
+                conn.close()
+
     def set(
         self,
         key: str,

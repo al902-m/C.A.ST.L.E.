@@ -21,15 +21,17 @@ async def fetch_vessels_snapshot(
     settings: Settings,
     bbox: tuple[float, float, float, float],
     *,
-    listen_seconds: float = 8.0,
+    listen_seconds: float = 3.0,
+    open_timeout: float = 8.0,
     limit: int = 80,
 ) -> ProviderResult | None:
     """
     Collect a short aisstream WebSocket snapshot when AISSTREAM_API_KEY is SET.
     Never logs or returns the secret value.
 
-    Handshake to stream.aisstream.io can take 15–30s from some cloud egress paths;
-    open_timeout must be high enough or the client falls through to Open Waters.
+    Desk UX: keep open_timeout + listen budget tight (~11s worst case). Slow
+    cloud egress previously sat open_timeout=30 + listen=8 (~38s) and froze AIS.
+    Callers should race this with Open Waters HTTP.
     """
     if not settings.aisstream_configured:
         return None
@@ -46,8 +48,9 @@ async def fetch_vessels_snapshot(
 
     vessels_by_mmsi: dict[str, dict] = {}
     try:
-        # open_timeout=30: observed handshake latency ~15–26s from Cloud Agent VMs
-        async with websockets.connect(WS_URL, open_timeout=30, close_timeout=5) as ws:
+        async with websockets.connect(
+            WS_URL, open_timeout=open_timeout, close_timeout=3
+        ) as ws:
             # API key only in subscription payload — never echo
             sub = {
                 "APIKey": settings.aisstream_api_key,

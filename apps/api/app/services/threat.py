@@ -9,10 +9,11 @@ from typing import Any
 
 from app.cache.sqlite_cache import SQLiteTTLCache
 from app.config import Settings
-from app.providers.base import meta_dict
+from app.providers.base import join_providers, meta_dict
 from app.services import aware as aware_svc
 from app.services import bars as bars_svc
 from app.services import hazards as hazards_svc
+from app.services import news as news_svc
 from app.services import quotes as quotes_svc
 from app.services import risk as risk_svc
 from app.services import weather as weather_svc
@@ -90,6 +91,7 @@ async def _equity(
     quote = await quotes_svc.get_quote(settings, cache, ticker)
     bars = await bars_svc.get_bars(settings, cache, ticker, "1M")
     aware = await aware_svc.get_aware(settings, cache, ticker, ticker)
+    news = await news_svc.get_news(settings, cache, ticker)
 
     chg = quote.get("change_pct")
     dir_raw = abs(float(chg)) if chg is not None else None
@@ -101,8 +103,14 @@ async def _equity(
 
     vol = _vol_from_bars(list(bars.get("bars") or []))
     heat = aware.get("score")
-    # Optional sentiment from news cache path via aware inputs detail — keep None if missing
+    # Finnhub company sentiment is typically -1..1 → map to 0–100 tone pressure
+    raw_sent = news.get("sentiment")
     tone: float | None = None
+    if raw_sent is not None:
+        try:
+            tone = _clamp((float(raw_sent) + 1.0) / 2.0 * 100.0)
+        except (TypeError, ValueError):
+            tone = None
 
     inputs = [
         {
@@ -132,10 +140,14 @@ async def _equity(
         {
             "id": "news_tone",
             "label": "Headline tone",
-            "value": tone,
+            "value": round(tone, 1) if tone is not None else None,
             "weight": 0.10,
             "available": tone is not None,
-            "detail": "Finnhub sentiment when present on SOC/NEWS path",
+            "detail": (
+                f"Finnhub sentiment={raw_sent}"
+                if raw_sent is not None
+                else "Finnhub sentiment when present on NEWS path"
+            ),
         },
     ]
     metric, confidence = _ensemble(inputs)
@@ -160,6 +172,7 @@ async def _equity(
             (quote.get("meta") or {}).get("provider"),
             (bars.get("meta") or {}).get("provider"),
             (aware.get("meta") or {}).get("provider"),
+            (news.get("meta") or {}).get("provider"),
         ],
     }
 
@@ -401,7 +414,7 @@ async def get_threat(
         body = await _category_threat(settings, cache, ctx, subj)
 
     providers = [p for p in (body.pop("_providers", []) or []) if p]
-    provider = "+".join(dict.fromkeys(str(p) for p in providers)) or "threat"
+    provider = join_providers(*providers, limit=5) or "threat"
     payload = {k: v for k, v in body.items()}
     fetched_at = cache.set(cache_key, payload, settings.ttl_threat, provider=provider)
     out = dict(payload)

@@ -49,11 +49,14 @@ export function useQuoteStream(tickers: string[]): {
           next[t] = q;
         }
         if (flashedNow.size) {
-          setFlashed(flashedNow);
-          // WL tick cue — mixer enforces prefs (default OFF) + ~2/s throttle
-          playDesktopCue("tick");
-          if (flashTimer.current) window.clearTimeout(flashTimer.current);
-          flashTimer.current = window.setTimeout(() => setFlashed(new Set()), 200);
+          // Defer flash/cue so we never nest setState inside this updater
+          const flashCopy = flashedNow;
+          queueMicrotask(() => {
+            setFlashed(flashCopy);
+            playDesktopCue("tick");
+            if (flashTimer.current) window.clearTimeout(flashTimer.current);
+            flashTimer.current = window.setTimeout(() => setFlashed(new Set()), 200);
+          });
         }
         return next;
       });

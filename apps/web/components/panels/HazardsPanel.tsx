@@ -1,8 +1,9 @@
 "use client";
 
 import type { IDockviewPanelProps } from "dockview-react";
-import type { HazardsResponse } from "@castle/shared";
-import { useEffect, useRef, useState } from "react";
+import type { HazardEvent, HazardsResponse } from "@castle/shared";
+import { useEffect, useRef, useState, startTransition } from "react";
+import { VirtualList } from "@/components/lists/VirtualList";
 import { useShell } from "@/components/shell/ShellContext";
 import { fetchHazards } from "@/lib/api";
 import { isAlertSeverity, playDesktopCue } from "@/lib/desktopAudio";
@@ -22,14 +23,16 @@ export function HazardsPanel(_props: Props) {
     let cancelled = false;
     alertedRef.current = false;
     (async () => {
-      setLoading(true);
+      if (!data) setLoading(true);
       setError(null);
       try {
         const d = await fetchHazards();
         if (cancelled) return;
-        setData(d);
-        setLastCacheHit(Boolean(d.meta.cached));
-        setLastProvider(d.meta.provider);
+        startTransition(() => {
+          setData(d);
+          setLastCacheHit(Boolean(d.meta.cached));
+          setLastProvider(d.meta.provider);
+        });
         const critical = d.events.some((ev) => isAlertSeverity(ev.severity));
         if (critical && !alertedRef.current) {
           alertedRef.current = true;
@@ -44,64 +47,64 @@ export function HazardsPanel(_props: Props) {
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setLastCacheHit, setLastProvider]);
+
+  const events = (data?.events ?? []).slice(0, 80);
 
   return (
     <PanelChrome title="HAZ" meta={data?.meta} error={error}>
-      {loading ? (
+      {loading && !data ? (
         <Skeleton rows={10} />
       ) : (
-        <table className="w-full text-xs font-mono tabular">
-          <thead>
-            <tr
-              className="text-[10px] text-[var(--text-muted)] tracking-wider border-b"
-              style={{ borderColor: "var(--border-subtle)" }}
-            >
-              <th className="text-left px-2 py-1 font-normal">SRC</th>
-              <th className="text-left px-2 py-1 font-normal">CAT</th>
-              <th className="text-left px-2 py-1 font-normal">EVENT</th>
-              <th className="text-right px-2 py-1 font-normal">SEV</th>
-              <th className="text-right px-2 py-1 font-normal">WHEN</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(data?.events ?? []).slice(0, 60).map((ev) => (
-              <tr
-                key={`${ev.source}-${ev.id}`}
-                className="border-t hover:bg-[var(--bg-elevated)]"
-                style={{ borderColor: "var(--border-subtle)" }}
-              >
-                <td className="px-2 py-1 text-[var(--accent-amber)] uppercase">{ev.source}</td>
-                <td className="px-2 py-1 text-[var(--text-muted)]">{ev.category}</td>
-                <td className="px-2 py-1 max-w-[220px] truncate" title={ev.title}>
-                  {ev.url ? (
-                    <a
-                      href={ev.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="hover:text-[var(--accent-amber)]"
-                    >
-                      {ev.title}
-                    </a>
-                  ) : (
-                    ev.title
-                  )}
-                </td>
-                <td className="px-2 py-1 text-right">{ev.severity ?? "—"}</td>
-                <td className="px-2 py-1 text-right text-[var(--text-muted)]">
-                  {fmtTs(ev.occurred_at)}
-                </td>
-              </tr>
-            ))}
-            {!data?.events?.length && (
-              <tr>
-                <td colSpan={5} className="px-3 py-4 text-[var(--text-muted)]">
-                  No hazard events
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+        <div className="h-full flex flex-col font-mono text-xs min-h-0">
+          <div
+            className="grid grid-cols-[48px_72px_1fr_48px_88px] gap-0 px-2 py-1 text-[10px] text-[var(--text-muted)] tracking-wider border-b shrink-0"
+            style={{ borderColor: "var(--border-subtle)" }}
+          >
+            <span>SRC</span>
+            <span>CAT</span>
+            <span>EVENT{loading ? " · UPDATING" : ""}</span>
+            <span className="text-right">SEV</span>
+            <span className="text-right">WHEN</span>
+          </div>
+          <div className="flex-1 min-h-0">
+            <VirtualList
+              items={events}
+              rowHeight={32}
+              empty={
+                <div className="px-3 py-4 text-[var(--text-muted)]">No hazard events</div>
+              }
+              renderRow={(ev: HazardEvent) => (
+                <div
+                  className="grid grid-cols-[48px_72px_1fr_48px_88px] gap-0 px-2 py-1 border-b h-full items-center"
+                  style={{ borderColor: "var(--border-subtle)" }}
+                >
+                  <span className="text-[var(--accent-amber)] uppercase truncate">{ev.source}</span>
+                  <span className="text-[var(--text-muted)] truncate">{ev.category}</span>
+                  <span className="truncate pr-2" title={ev.title}>
+                    {ev.url ? (
+                      <a
+                        href={ev.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="hover:text-[var(--accent-amber)]"
+                      >
+                        {ev.title}
+                      </a>
+                    ) : (
+                      ev.title
+                    )}
+                  </span>
+                  <span className="text-right tabular">{ev.severity ?? "—"}</span>
+                  <span className="text-right text-[var(--text-muted)] tabular">
+                    {fmtTs(ev.occurred_at)}
+                  </span>
+                </div>
+              )}
+            />
+          </div>
+        </div>
       )}
     </PanelChrome>
   );

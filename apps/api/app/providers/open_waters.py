@@ -18,7 +18,7 @@ def _bbox_param(bbox: tuple[float, float, float, float]) -> str:
 async def fetch_vessels(bbox: tuple[float, float, float, float], limit: int = 80) -> ProviderResult:
     """Keyless Open Waters AIS vessel snapshot (plan §11 fallback)."""
     headers = {"User-Agent": UA, "Accept": "application/geo+json, application/json"}
-    async with httpx.AsyncClient(timeout=25.0, headers=headers, follow_redirects=True) as client:
+    async with httpx.AsyncClient(timeout=8.0, headers=headers, follow_redirects=True) as client:
         resp = await client.get(
             VESSELS,
             params={"bbox": _bbox_param(bbox), "max_age": "30m"},

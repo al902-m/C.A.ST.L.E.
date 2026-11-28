@@ -11,6 +11,17 @@
     { "method": "GET", "path": "/v1/macro/series/{series_id}" },
     { "method": "GET", "path": "/v1/macro/yield-curve" },
     { "method": "GET", "path": "/v1/provider-status" },
+    { "method": "GET", "path": "/v1/hazards" },
+    { "method": "GET", "path": "/v1/weather", "query": ["lat", "lon"] },
+    { "method": "GET", "path": "/v1/ais", "query": ["bbox"] },
+    { "method": "GET", "path": "/v1/air", "query": ["bbox", "cargo"] },
+    { "method": "GET", "path": "/v1/crypto", "query": ["ids"] },
+    { "method": "GET", "path": "/v1/screener", "query": ["sector", "limit"] },
+    { "method": "GET", "path": "/v1/compare/{ticker}", "query": ["max_peers"] },
+    { "method": "GET", "path": "/v1/risk", "query": ["categories"] },
+    { "method": "GET", "path": "/v1/social", "query": ["ticker", "q"] },
+    { "method": "GET", "path": "/v1/aware", "query": ["ticker", "q"] },
+    { "method": "GET", "path": "/v1/threat", "query": ["context", "ticker", "subject"] },
     { "method": "WS", "path": "/v1/stream/quotes", "query": ["tickers"] }
   ]
 }

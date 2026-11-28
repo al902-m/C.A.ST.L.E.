@@ -8,6 +8,9 @@ from app.config import Settings
 from app.providers import eonet, gdacs, usgs
 from app.providers.base import meta_dict
 
+# Desk budget for cold HAZ — don't stall on a single slow free feed
+_HAZ_BUDGET_S = 6.0
+
 
 async def get_hazards(settings: Settings, cache: SQLiteTTLCache) -> dict[str, Any]:
     key = "haz:combined:v1"
@@ -24,19 +27,57 @@ async def get_hazards(settings: Settings, cache: SQLiteTTLCache) -> dict[str, An
         )
         return payload
 
-    gathered = await asyncio.gather(
-        usgs.fetch_quakes(),
-        eonet.fetch_events(),
-        gdacs.fetch_events(),
-        return_exceptions=True,
-    )
+    # Soft stale while slow free feeds refresh
+    stale = cache.get_stale(key, max_stale_seconds=1800)
+    if stale and stale.get("expired"):
+        payload = dict(stale["payload"])
+        payload["meta"] = meta_dict(
+            provider=stale.get("provider") or "cache",
+            mode="DELAYED",
+            cached=True,
+            fetched_at=stale["fetched_at"],
+            ttl_seconds=stale["ttl_seconds"],
+            detail="Stale HAZ cache while upstream refresh pending",
+        )
+        asyncio.create_task(_refresh_hazards(settings, cache, key))
+        return payload
+
+    return await _fetch_and_store(settings, cache, key)
+
+
+async def _refresh_hazards(settings: Settings, cache: SQLiteTTLCache, key: str) -> None:
+    try:
+        await _fetch_and_store(settings, cache, key)
+    except Exception:  # noqa: BLE001
+        return
+
+
+async def _fetch_and_store(
+    settings: Settings, cache: SQLiteTTLCache, key: str
+) -> dict[str, Any]:
+    tasks = {
+        asyncio.create_task(usgs.fetch_quakes(), name="usgs"): "usgs",
+        asyncio.create_task(eonet.fetch_events(), name="eonet"): "eonet",
+        asyncio.create_task(gdacs.fetch_events(), name="gdacs"): "gdacs",
+    }
+    done, pending = await asyncio.wait(set(tasks), timeout=_HAZ_BUDGET_S)
+    for task in pending:
+        task.cancel()
+        name = tasks[task]
+        # note cancelled feeds in detail below
 
     events: list[dict[str, Any]] = []
     providers: list[str] = []
     details: list[str] = []
-    for name, result in zip(("usgs", "eonet", "gdacs"), gathered):
-        if isinstance(result, BaseException):
-            details.append(f"{name} error: {type(result).__name__}")
+    finished_names: set[str] = set()
+
+    for task in done:
+        name = tasks[task]
+        finished_names.add(name)
+        try:
+            result = task.result()
+        except Exception as exc:  # noqa: BLE001
+            details.append(f"{name} error: {type(exc).__name__}")
             continue
         if result.mode == "UNAVAILABLE":
             details.append(result.detail or result.provider)
@@ -46,7 +87,10 @@ async def get_hazards(settings: Settings, cache: SQLiteTTLCache) -> dict[str, An
         if result.detail:
             details.append(result.detail)
 
-    # Sort newest-ish first when timestamps present
+    for name in ("usgs", "eonet", "gdacs"):
+        if name not in finished_names:
+            details.append(f"{name} budget-skip ({_HAZ_BUDGET_S:.0f}s)")
+
     def _sort_key(ev: dict[str, Any]) -> str:
         return ev.get("occurred_at") or ""
 

@@ -10,7 +10,7 @@ URL = "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH"
 
 async def fetch_events(limit: int = 40) -> ProviderResult:
     try:
-        async with httpx.AsyncClient(timeout=12.0, follow_redirects=True) as client:
+        async with httpx.AsyncClient(timeout=8.0, follow_redirects=True) as client:
             resp = await client.get(
                 URL,
                 params={

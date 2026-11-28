@@ -1,9 +1,11 @@
 "use client";
 
 import type { IDockviewPanelProps } from "dockview-react";
-import type { NewsResponse } from "@castle/shared";
-import { useEffect, useState } from "react";
+import type { NewsItem, NewsResponse } from "@castle/shared";
+import { useEffect, useState, startTransition } from "react";
+import { VirtualList } from "@/components/lists/VirtualList";
 import { useShell } from "@/components/shell/ShellContext";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { fetchNews } from "@/lib/api";
 import { fmtTs, sentimentLabel } from "@/lib/format";
 import { PanelChrome, Skeleton } from "./PanelChrome";
@@ -14,22 +16,27 @@ export function NewsPanel(props: Props) {
   const { activeTicker, setLastCacheHit, setLastProvider } = useShell();
   const tickerParam = props.params?.ticker;
   const ticker = (tickerParam || activeTicker || "").toUpperCase() || null;
+  const debouncedTicker = useDebouncedValue(ticker, 280);
   const [data, setData] = useState<NewsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    const ac = new AbortController();
     (async () => {
-      setLoading(true);
+      if (!data) setLoading(true);
       setError(null);
       try {
-        const d = await fetchNews(ticker);
+        const d = await fetchNews(debouncedTicker, ac.signal);
         if (cancelled) return;
-        setData(d);
-        setLastCacheHit(Boolean(d.meta.cached));
-        setLastProvider(d.meta.provider);
+        startTransition(() => {
+          setData(d);
+          setLastCacheHit(Boolean(d.meta.cached));
+          setLastProvider(d.meta.provider);
+        });
       } catch (err) {
+        if (cancelled || (err instanceof DOMException && err.name === "AbortError")) return;
         if (!cancelled) setError(err instanceof Error ? err.message : "NEWS failed");
       } finally {
         if (!cancelled) setLoading(false);
@@ -37,18 +44,25 @@ export function NewsPanel(props: Props) {
     })();
     return () => {
       cancelled = true;
+      ac.abort();
     };
-  }, [ticker, setLastCacheHit, setLastProvider]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- debounce key only
+  }, [debouncedTicker, setLastCacheHit, setLastProvider]);
 
   const companySent = sentimentLabel(data?.sentiment ?? null);
+  const items = (data?.items ?? []).slice(0, 60);
 
   return (
-    <PanelChrome title={ticker ? `NEWS · ${ticker}` : "NEWS"} meta={data?.meta} error={error}>
-      {loading ? (
+    <PanelChrome
+      title={debouncedTicker ? `NEWS · ${debouncedTicker}` : "NEWS"}
+      meta={data?.meta}
+      error={error}
+    >
+      {loading && !data ? (
         <Skeleton rows={10} />
       ) : (
         <div className="h-full flex flex-col min-h-0">
-          {ticker && (
+          {debouncedTicker && (
             <div
               className="flex items-center gap-2 px-3 py-1.5 border-b text-[10px] font-mono shrink-0"
               style={{ borderColor: "var(--border-subtle)" }}
@@ -58,52 +72,58 @@ export function NewsPanel(props: Props) {
               {data?.sentiment != null && (
                 <span className="text-[var(--text-muted)] tabular">{data.sentiment.toFixed(3)}</span>
               )}
+              {loading ? (
+                <span className="ml-auto text-[var(--text-muted)] tracking-wider">UPDATING</span>
+              ) : null}
             </div>
           )}
-          <ul className="divide-y text-xs font-mono overflow-auto flex-1" style={{ borderColor: "var(--border-subtle)" }}>
-            {(data?.items ?? []).slice(0, 40).map((item) => {
-              const sent = sentimentLabel(item.sentiment);
-              return (
-                <li
-                  key={item.id}
-                  className="px-3 py-2 hover:bg-[var(--bg-elevated)] transition-colors duration-150"
-                  style={{ borderColor: "var(--border-subtle)" }}
-                >
-                  <div className="flex gap-2 items-start">
-                    {item.sentiment != null && (
-                      <span
-                        className="text-[9px] tracking-wider shrink-0 mt-0.5 w-8"
-                        style={{ color: sent.color }}
-                        title={`sentiment ${item.sentiment.toFixed(3)}`}
-                      >
-                        {sent.text}
-                      </span>
-                    )}
-                    <div className="min-w-0 flex-1">
-                      {item.url ? (
-                        <a
-                          href={item.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-[var(--text-primary)] hover:text-[var(--accent-amber)]"
+          <div className="flex-1 min-h-0">
+            <VirtualList
+              items={items}
+              rowHeight={56}
+              empty={
+                <div className="px-3 py-4 text-[var(--text-muted)] font-mono text-xs">No headlines</div>
+              }
+              renderRow={(item: NewsItem) => {
+                const sent = sentimentLabel(item.sentiment);
+                return (
+                  <div
+                    className="px-3 py-2 h-full border-b font-mono text-xs"
+                    style={{ borderColor: "var(--border-subtle)" }}
+                  >
+                    <div className="flex gap-2 items-start">
+                      {item.sentiment != null && (
+                        <span
+                          className="text-[9px] tracking-wider shrink-0 mt-0.5 w-8"
+                          style={{ color: sent.color }}
+                          title={`sentiment ${item.sentiment.toFixed(3)}`}
                         >
-                          {item.headline}
-                        </a>
-                      ) : (
-                        <span>{item.headline}</span>
+                          {sent.text}
+                        </span>
                       )}
-                      <div className="text-[10px] text-[var(--text-muted)] mt-0.5 tabular">
-                        {[item.source, fmtTs(item.published_at)].filter(Boolean).join(" · ")}
+                      <div className="min-w-0 flex-1">
+                        {item.url ? (
+                          <a
+                            href={item.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-[var(--text-primary)] hover:text-[var(--accent-amber)] line-clamp-2 leading-snug"
+                          >
+                            {item.headline}
+                          </a>
+                        ) : (
+                          <span className="line-clamp-2 leading-snug">{item.headline}</span>
+                        )}
+                        <div className="text-[10px] text-[var(--text-muted)] mt-0.5 tabular">
+                          {[item.source, fmtTs(item.published_at)].filter(Boolean).join(" · ")}
+                        </div>
                       </div>
                     </div>
                   </div>
-                </li>
-              );
-            })}
-            {!data?.items?.length && (
-              <li className="px-3 py-4 text-[var(--text-muted)]">No headlines</li>
-            )}
-          </ul>
+                );
+              }}
+            />
+          </div>
         </div>
       )}
     </PanelChrome>

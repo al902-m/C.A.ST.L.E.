@@ -22,8 +22,8 @@ import type {
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
-async function getJson<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`);
+async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
+  const res = await fetch(`${API_URL}${path}`, signal ? { signal } : undefined);
   if (!res.ok) {
     throw new Error(`${path} → HTTP ${res.status}`);
   }
@@ -48,9 +48,9 @@ export function fetchFundamentals(ticker: string) {
   return getJson<FundamentalsResponse>(`/v1/fundamentals/${encodeURIComponent(ticker)}`);
 }
 
-export function fetchNews(ticker?: string | null) {
+export function fetchNews(ticker?: string | null, signal?: AbortSignal) {
   const q = ticker ? `?ticker=${encodeURIComponent(ticker)}` : "";
-  return getJson<NewsResponse>(`/v1/news${q}`);
+  return getJson<NewsResponse>(`/v1/news${q}`, signal);
 }
 
 export function fetchMacroSeries(seriesId: string) {
@@ -123,33 +123,36 @@ export function fetchRisk(categories?: string[] | null) {
   return getJson<RiskResponse>(`/v1/risk${q ? `?${q}` : ""}`);
 }
 
-export function fetchSocial(ticker?: string | null, q?: string | null) {
+export function fetchSocial(ticker?: string | null, q?: string | null, signal?: AbortSignal) {
   const params = new URLSearchParams();
   if (ticker) params.set("ticker", ticker);
   if (q) params.set("q", q);
   const qs = params.toString();
-  return getJson<SocResponse>(`/v1/social${qs ? `?${qs}` : ""}`);
+  return getJson<SocResponse>(`/v1/social${qs ? `?${qs}` : ""}`, signal);
 }
 
-export function fetchAware(ticker?: string | null, q?: string | null) {
+export function fetchAware(ticker?: string | null, q?: string | null, signal?: AbortSignal) {
   const params = new URLSearchParams();
   if (ticker) params.set("ticker", ticker);
   if (q) params.set("q", q);
   const qs = params.toString();
-  return getJson<AwareResponse>(`/v1/aware${qs ? `?${qs}` : ""}`);
+  return getJson<AwareResponse>(`/v1/aware${qs ? `?${qs}` : ""}`, signal);
 }
 
-export function fetchThreat(opts: {
-  context?: string | null;
-  ticker?: string | null;
-  subject?: string | null;
-} = {}) {
+export function fetchThreat(
+  opts: {
+    context?: string | null;
+    ticker?: string | null;
+    subject?: string | null;
+  } = {},
+  signal?: AbortSignal,
+) {
   const params = new URLSearchParams();
   if (opts.context) params.set("context", opts.context);
   if (opts.ticker) params.set("ticker", opts.ticker);
   if (opts.subject) params.set("subject", opts.subject);
   const qs = params.toString();
-  return getJson<ThreatResponse>(`/v1/threat${qs ? `?${qs}` : ""}`);
+  return getJson<ThreatResponse>(`/v1/threat${qs ? `?${qs}` : ""}`, signal);
 }
 
 export function wsQuotesUrl(tickers: string[]): string {

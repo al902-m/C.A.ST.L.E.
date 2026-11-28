@@ -45,18 +45,22 @@ export function ThreatPanel(props: Props) {
 
   useEffect(() => {
     let cancelled = false;
+    const ac = new AbortController();
     (async () => {
       if (!data) setLoading(true);
       setError(null);
       try {
-        const d = await fetchThreat({
-          context: debouncedCtx,
-          ticker: debouncedCtx === "equity" ? debouncedTicker : null,
-          subject:
-            debouncedCtx === "equity"
-              ? null
-              : debouncedSubject || debouncedTicker || "MARKETS",
-        });
+        const d = await fetchThreat(
+          {
+            context: debouncedCtx,
+            ticker: debouncedCtx === "equity" ? debouncedTicker : null,
+            subject:
+              debouncedCtx === "equity"
+                ? null
+                : debouncedSubject || debouncedTicker || "MARKETS",
+          },
+          ac.signal,
+        );
         if (cancelled) return;
         startTransition(() => {
           setData(d);
@@ -64,6 +68,7 @@ export function ThreatPanel(props: Props) {
           setLastProvider(d.meta.provider);
         });
       } catch (err) {
+        if (cancelled || (err instanceof DOMException && err.name === "AbortError")) return;
         if (!cancelled) setError(err instanceof Error ? err.message : "THREAT failed");
       } finally {
         if (!cancelled) setLoading(false);
@@ -71,6 +76,7 @@ export function ThreatPanel(props: Props) {
     })();
     return () => {
       cancelled = true;
+      ac.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedTicker, debouncedCtx, debouncedSubject, setLastCacheHit, setLastProvider]);

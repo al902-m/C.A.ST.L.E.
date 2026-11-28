@@ -39,3 +39,19 @@ def meta_dict(
     if detail:
         out["detail"] = detail
     return out
+
+
+def join_providers(*parts: Any, limit: int = 5) -> str:
+    """Dedupe nested `a+b` provider tags so AWARE/THREAT metas stay short."""
+    out: list[str] = []
+    for part in parts:
+        if part is None:
+            continue
+        for bit in str(part).split("+"):
+            name = bit.strip()
+            if not name or name in out or name == "cache":
+                continue
+            out.append(name)
+            if len(out) >= limit:
+                return "+".join(out)
+    return "+".join(out)
