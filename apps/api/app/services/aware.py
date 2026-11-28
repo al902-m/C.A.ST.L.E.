@@ -10,6 +10,7 @@ from typing import Any
 from app.cache.sqlite_cache import SQLiteTTLCache
 from app.config import Settings
 from app.providers.base import join_providers, meta_dict
+from app.providers.concurrency import limited
 from app.services import ais as ais_svc
 from app.services import hazards as hazards_svc
 from app.services import risk as risk_svc
@@ -146,10 +147,10 @@ async def get_aware(
 
     # Prefer cached SOC / RISK / HAZ / AIS — services are themselves cache-first
     soc, risk, haz, ais = await asyncio.gather(
-        social_svc.get_social(settings, cache, sym, q),
-        risk_svc.get_risk(settings, cache, None),
-        hazards_svc.get_hazards(settings, cache),
-        ais_svc.get_ais(settings, cache, None),
+        limited(social_svc.get_social(settings, cache, sym, q)),
+        limited(risk_svc.get_risk(settings, cache, None)),
+        limited(hazards_svc.get_hazards(settings, cache)),
+        limited(ais_svc.get_ais(settings, cache, None)),
     )
 
     news_score, vel_1h, vel_24h, spark = _news_features(list(soc.get("items") or []))

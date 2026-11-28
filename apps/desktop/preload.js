@@ -1,8 +1,8 @@
 "use strict";
 
 /**
- * Preload — contextIsolation. First-run wizard can save keys to userData.
- * Desktop installer/updater is Windows-only. Phase 10 audio IPC surface.
+ * Preload — contextIsolation. First-run disclaimer + key wizard; Phase 10 audio; Phase 12 hardware.
+ * Desktop installer/updater is Windows-only.
  */
 
 const { contextBridge, ipcRenderer } = require("electron");
@@ -17,6 +17,8 @@ contextBridge.exposeInMainWorld("castleDesktop", {
   isDesktop: true,
   platform: "win32",
   userDataPath: userDataFromArgv(),
+  acceptDisclaimer: () => ipcRenderer.invoke("castle:accept-disclaimer"),
+  disclaimerStatus: () => ipcRenderer.invoke("castle:disclaimer-status"),
   saveFirstRunEnv: (keys) => ipcRenderer.invoke("castle:save-first-run-env", keys),
   audio: {
     /** @param {"welcome"|"affirm"|"tick"|"alert"|"error"|"updateReady"} cue */
@@ -26,6 +28,11 @@ contextBridge.exposeInMainWorld("castleDesktop", {
       ipcRenderer.invoke("castle:audio-get-prefs").catch(() => null),
     setPrefs: (patch) =>
       ipcRenderer.invoke("castle:audio-set-prefs", patch).catch(() => null),
+  },
+  hardware: {
+    get: () => ipcRenderer.invoke("castle:hardware-get").catch(() => null),
+    setPrefs: (patch) =>
+      ipcRenderer.invoke("castle:hardware-set-prefs", patch).catch(() => null),
   },
   onUpdater: (handler) => {
     if (typeof handler !== "function") return () => {};

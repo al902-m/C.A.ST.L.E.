@@ -25,7 +25,7 @@ _GNEWS = "https://news.google.com/rss/search?q={q}&hl=en-US&gl=US&ceid=US:en"
 # BBC Business RSS — keyless public feed (market/general fallback)
 _BBC_BIZ = "https://feeds.bbci.co.uk/news/business/rss.xml"
 
-_UA = "C.A.S.T.L.E. PersonalResearchBot/0.11 (personal workstation; contact via SEC_USER_AGENT)"
+_UA = "C.A.S.T.L.E. PersonalResearchBot/0.12 (personal workstation; contact via SEC_USER_AGENT)"
 
 
 def _strip_html(text: str) -> str:

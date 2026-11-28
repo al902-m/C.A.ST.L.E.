@@ -2,7 +2,7 @@
 
 Personal financial workstation (Bloomberg-*style* interaction model — **not** Bloomberg-branded).
 
-**Phase:** 1–11 — MVP widgets, expansion modules, desk tools, desktop (Electron), risk overlays (GEO / RISK), sparse UI cues + welcome voice, social awareness + threat assessment (free/open sources), Windows pack harden.
+**Phase:** 1–12 — MVP widgets, expansion modules, desk tools, desktop (Electron), risk overlays (GEO / RISK), sparse UI cues + welcome voice, social awareness + threat assessment (free/open sources), Windows pack harden, first-run disclaimer + graphics profiles.
 
 ## Layout
 
@@ -40,8 +40,9 @@ Merge open PRs **bottom-up** onto `main` (each branch stacks on the previous pha
 | 8 | [#10](https://github.com/al902-m/C.A.ST.L.E./pull/10) | `cursor/castle-windows-installer-updates-fbd8` | Windows NSIS + auto-update + GHA |
 | 9 | [#12](https://github.com/al902-m/C.A.ST.L.E./pull/12) | `cursor/castle-phase10-audio-dc5d` | Welcome voice + UI cues (stacks on #10) |
 | 10 | [#13](https://github.com/al902-m/C.A.ST.L.E./pull/13) | `cursor/castle-phase11-social-threat-e4cd` | SOC / AWARE / THREAT + desktop pack harden (stacks on #12) |
+| 11 | (open) | `cursor/castle-phase12-hw-disclaimer-f8a1` | First-run disclaimer + graphics profiles (stacks on #13) |
 
-After each merge, rebase or retarget the next PR onto updated `main` if GitHub reports conflicts. Do **not** merge Phase 8 before Phase 7. Merge **#10 → #12 → #13** in that order after #9.
+After each merge, rebase or retarget the next PR onto updated `main` if GitHub reports conflicts. Do **not** merge Phase 8 before Phase 7. Merge **#10 → #12 → #13 → Phase 12** in that order after #9.
 
 ## Desktop app (Windows only)
 
@@ -51,13 +52,15 @@ End-user path is **Windows only**: **Download → Install → Launch**. One Elec
 
 1. **Download** `CASTLE-Setup-*-x64.exe` from the latest [GitHub Release](https://github.com/al902-m/C.A.ST.L.E./releases).
 2. **Install** — run the installer → Next / Next / Finish (desktop + Start Menu shortcuts).
-3. **Launch** — double-click **C.A.S.T.L.E.** On first run, enter API keys (or continue without keys for delayed / stub data). Keys are saved only to `%APPDATA%\C.A.S.T.L.E.\.env` (never inside the `.exe`, never committed).
+3. **Launch** — double-click **C.A.S.T.L.E.** On first run, **Accept** the institutional disclaimer (not investment advice · open/delayed data · no brokerage), then enter API keys (or continue without keys for delayed / stub data). Disclaimer + keys are saved only under `%APPDATA%\C.A.S.T.L.E.\` (never inside the `.exe`, never committed).
 
 That’s it. Close the window to keep the tray; tray **Quit C.A.S.T.L.E.** stops local API + UI.
 
 **Audio (Phase 10 / #12):** cold start plays a short “Welcome to Castle.” (once). Bottom-bar **AUDIO** controls master mute, welcome, alerts, volume, and optional WL ticks. Prefs live in `%APPDATA%\C.A.S.T.L.E.\audio-prefs.json` and survive NSIS updates (same as `.env`).
 
 **Social / threat (Phase 11 / #13):** `SOC` `AWARE` `THREAT`/`ASM` — public headline proxies + awareness heat + context pressure/disruption heuristics. Free/open sources only (Finnhub + public RSS + existing HAZ/AIS/RISK). No X API / no paid social. Cache-first, debounced, virtualized lists.
+
+**Disclaimer + graphics (Phase 12):** Blocking first-install disclaimer (`disclaimer.json`). Bottom-bar **GFX** picker — Auto (hardware default) or Efficiency / Balanced / Performance / Max. Max densifies maps + smoother AIR refresh on beefy NVIDIA+CPU; Efficiency limits concurrent provider fetches (Intel-friendly). Prefs: `perf-prefs.json` (+ cached `hardware-profile.json`).
 
 **Pack harden (release / #10+#13):** `asar` + `compression: maximum` + Electron fuses (`afterPack`); DevTools off when packaged (override `CASTLE_DEVTOOLS=1`); F12 / Ctrl+Shift+I|J|C|U blocked; Inspect context menu suppressed; no browser source maps; strip maps/TS from pack; terser minify main-process JS on `dist:win`. Raises the bar against easy source exposure — **not** military-grade.
 
@@ -69,7 +72,7 @@ git tag v0.10.0
 git push origin v0.10.0
 ```
 
-GitHub Actions (`windows-latest`) packs sidecars, builds NSIS/portable, and attaches `CASTLE-Setup-*.exe` + `latest.yml` to the Release. Packaged apps auto-check that feed (`electron-updater`; channel `latest` or `CASTLE_UPDATE_CHANNEL=beta`). Update failures are non-fatal; installs apply on quit. UserData (`.env`, dock layouts, PORT, `audio-prefs.json`) is preserved (`deleteAppDataOnUninstall: false`). Update-ready plays a soft double-ding.
+GitHub Actions (`windows-latest`) packs sidecars, builds NSIS/portable, and attaches `CASTLE-Setup-*.exe` + `latest.yml` to the Release. Packaged apps auto-check that feed (`electron-updater`; channel `latest` or `CASTLE_UPDATE_CHANNEL=beta`). Update failures are non-fatal; installs apply on quit. UserData (`.env`, dock layouts, PORT, `audio-prefs.json`, `disclaimer.json`, `perf-prefs.json`) is preserved (`deleteAppDataOnUninstall: false`). Update-ready plays a soft double-ding.
 
 Or: Actions → **Windows installer** → Run workflow → draft Release.
 

@@ -1,8 +1,8 @@
 {
   "name": "@castle/desktop",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": true,
-  "description": "C.A.S.T.L.E. Windows Electron desktop (NSIS + sidecars + auto-update + audio + Phase 11 harden)",
+  "description": "C.A.S.T.L.E. Windows Electron desktop (NSIS + sidecars + auto-update + audio + Phase 12 disclaimer/hardware)",
   "main": "main.js",
   "author": "C.A.S.T.L.E.",
   "scripts": {
@@ -42,9 +42,12 @@
       "paths.js",
       "updater.js",
       "audio.js",
+      "disclaimer.js",
+      "hardware.js",
       "static-server.js",
       "security.js",
       "first-run.html",
+      "disclaimer.html",
       "assets/**/*",
       "package.json",
       "!**/*.map",

@@ -12,6 +12,7 @@ from app.config import Settings
 from app.mnemonics import RISK_CATEGORIES
 from app.providers import finnhub
 from app.providers.base import meta_dict
+from app.providers.concurrency import limited
 from app.services import ais as ais_svc
 from app.services import hazards as hazards_svc
 from app.services import weather as weather_svc
@@ -341,10 +342,10 @@ async def get_risk(
         return payload
 
     gathered = await asyncio.gather(
-        hazards_svc.get_hazards(settings, cache),
-        weather_svc.get_weather(settings, cache),
-        ais_svc.get_ais(settings, cache),
-        finnhub.fetch_news(settings, None),
+        limited(hazards_svc.get_hazards(settings, cache)),
+        limited(weather_svc.get_weather(settings, cache)),
+        limited(ais_svc.get_ais(settings, cache)),
+        limited(finnhub.fetch_news(settings, None)),
         return_exceptions=True,
     )
     haz_p = gathered[0] if not isinstance(gathered[0], BaseException) else {"events": [], "meta": {}}

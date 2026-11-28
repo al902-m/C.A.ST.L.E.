@@ -10,6 +10,7 @@ from app.config import Settings
 from app.providers import finnhub, public_rss
 from app.providers.base import meta_dict
 from app.providers.base import ProviderResult
+from app.providers.concurrency import limited
 
 # Honest static status for vectors we intentionally do not call.
 _X_STATUS = {
@@ -101,8 +102,8 @@ async def get_social(
                 return bbc
         return rss
 
-    # Parallel free upstreams — keep SOC snappy (Al: no lag)
-    fh, rss = await asyncio.gather(_fh(), _rss())
+    # Parallel free upstreams — concurrency capped via CASTLE_FETCH_CONCURRENCY
+    fh, rss = await asyncio.gather(limited(_fh()), limited(_rss()))
 
     fh_items: list[dict[str, Any]] = []
     if fh is None:
