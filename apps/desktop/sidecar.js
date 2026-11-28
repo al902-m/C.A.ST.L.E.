@@ -2,19 +2,32 @@
 
 /**
  * Start / stop local FastAPI + Next.js as child processes for the desktop shell.
- * Secrets: loads repo-root `.env` into child env only — never logs values.
+ * Secrets: loads `.env` from userData (preferred) or repo root into child env only —
+ * never logs values, never packages secrets into the installer.
  */
 
 const { spawn } = require("child_process");
 const fs = require("fs");
 const http = require("http");
 const path = require("path");
+const {
+  resolveCastleRoot,
+  resolveEnvFile,
+  resolveEnvFileCandidates,
+  writeCastleRootMarker,
+} = require("./paths");
 
-const ROOT = path.resolve(__dirname, "../..");
 const API_PORT = Number(process.env.API_PORT || process.env.CASTLE_API_PORT || 8000);
 const WEB_PORT = Number(process.env.CASTLE_WEB_PORT || 3000);
 const API_BASE = process.env.CASTLE_API_URL || `http://127.0.0.1:${API_PORT}`;
 const WEB_BASE = process.env.CASTLE_WEB_URL || `http://127.0.0.1:${WEB_PORT}`;
+
+/** @type {string} */
+let ROOT = resolveCastleRoot({
+  isPackaged: process.env.CASTLE_PACKAGED === "1",
+  userDataPath: process.env.CASTLE_USER_DATA || "",
+  execPath: process.execPath,
+});
 
 /** @type {import('child_process').ChildProcess[]} */
 const children = [];
@@ -43,8 +56,32 @@ function parseEnvFile(filePath) {
   return out;
 }
 
+function loadMergedEnvFromFiles() {
+  const userData = process.env.CASTLE_USER_DATA || "";
+  const candidates = resolveEnvFileCandidates({
+    userDataPath: userData,
+    castleRoot: ROOT,
+  });
+  /** @type {Record<string, string>} */
+  const merged = {};
+  // Lowest priority first so higher-priority files win
+  for (const file of [...candidates].reverse()) {
+    if (!fs.existsSync(file)) continue;
+    Object.assign(merged, parseEnvFile(file));
+  }
+  const preferred = resolveEnvFile({ userDataPath: userData, castleRoot: ROOT });
+  if (fs.existsSync(preferred)) {
+    console.log(`[desktop] secrets file: ${preferred} (SET keys only; values never logged)`);
+  } else {
+    console.log(
+      `[desktop] no .env yet (looked userData then repo). Copy .env.example → ${preferred}`,
+    );
+  }
+  return merged;
+}
+
 function buildChildEnv() {
-  const fromFile = parseEnvFile(path.join(ROOT, ".env"));
+  const fromFile = loadMergedEnvFromFiles();
   // File fills gaps; process/host env wins (Cloud Agent secrets). Never print values.
   /** @type {NodeJS.ProcessEnv} */
   const env = { ...process.env };
@@ -212,7 +249,35 @@ function runOnce(command, args, env) {
   });
 }
 
-async function startSidecars() {
+function assertCastleRoot() {
+  const apiMain = path.join(ROOT, "apps", "api");
+  if (!fs.existsSync(apiMain)) {
+    throw new Error(
+      `CASTLE_ROOT invalid (${ROOT}). Set CASTLE_ROOT to your C.A.ST.L.E. checkout ` +
+        `(or write %APPDATA%\\C.A.S.T.L.E.\\castle-root.txt). Sidecars need the monorepo + Node + Python.`,
+    );
+  }
+}
+
+/**
+ * @param {{ userDataPath?: string, isPackaged?: boolean }} [opts]
+ */
+async function startSidecars(opts = {}) {
+  if (opts.userDataPath) process.env.CASTLE_USER_DATA = opts.userDataPath;
+  if (opts.isPackaged) process.env.CASTLE_PACKAGED = "1";
+
+  ROOT = resolveCastleRoot({
+    isPackaged: opts.isPackaged || process.env.CASTLE_PACKAGED === "1",
+    userDataPath: process.env.CASTLE_USER_DATA || "",
+    execPath: process.execPath,
+  });
+  assertCastleRoot();
+
+  if (opts.userDataPath) {
+    writeCastleRootMarker(opts.userDataPath, ROOT);
+  }
+
+  console.log(`[desktop] CASTLE_ROOT=${ROOT}`);
   const env = buildChildEnv();
   const python = await ensureApiDeps(env);
 
@@ -252,7 +317,7 @@ async function startSidecars() {
   await waitForHttp(`${API_BASE}/health`);
   await waitForHttp(WEB_BASE);
   console.log(`[desktop] sidecars ready → UI ${WEB_BASE} · API ${API_BASE}`);
-  return { webUrl: WEB_BASE, apiUrl: API_BASE, env };
+  return { webUrl: WEB_BASE, apiUrl: API_BASE, env, root: ROOT };
 }
 
 function stopSidecars() {
@@ -280,10 +345,13 @@ function stopSidecars() {
 }
 
 module.exports = {
-  ROOT,
+  get ROOT() {
+    return ROOT;
+  },
   API_BASE,
   WEB_BASE,
   startSidecars,
   stopSidecars,
   parseEnvFile,
+  resolveEnvFile,
 };

@@ -1,8 +1,8 @@
 {
   "name": "@castle/desktop",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
-  "description": "C.A.S.T.L.E. Electron desktop shell (wraps local web + API)",
+  "description": "C.A.S.T.L.E. Windows Electron desktop (NSIS installer + auto-update)",
   "main": "main.js",
   "author": "C.A.S.T.L.E.",
   "scripts": {
@@ -10,7 +10,10 @@
     "desktop": "electron .",
     "dist:win": "CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --win --x64 -c.win.signAndEditExecutable=false",
     "dist:win:dir": "CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --win --x64 --dir -c.win.signAndEditExecutable=false",
-    "pack": "electron-builder --dir"
+    "pack": "electron-builder --win --x64 --dir"
+  },
+  "dependencies": {
+    "electron-updater": "6.3.9"
   },
   "devDependencies": {
     "electron": "33.4.11",
@@ -32,6 +35,8 @@
       "main.js",
       "preload.js",
       "sidecar.js",
+      "paths.js",
+      "updater.js",
       "assets/**/*",
       "package.json"
     ],
@@ -52,20 +57,31 @@
         }
       ],
       "icon": "assets/icon.png",
-      "artifactName": "CASTLE-Setup-${version}-${arch}.${ext}"
+      "artifactName": "CASTLE-Setup-${version}-${arch}.${ext}",
+      "publisherName": "C.A.S.T.L.E."
     },
     "nsis": {
       "oneClick": false,
+      "perMachine": false,
       "allowToChangeInstallationDirectory": true,
+      "allowElevation": true,
       "createDesktopShortcut": true,
-      "shortcutName": "C.A.S.T.L.E."
+      "createStartMenuShortcut": true,
+      "shortcutName": "C.A.S.T.L.E.",
+      "deleteAppDataOnUninstall": false,
+      "differentialPackage": true
     },
     "portable": {
       "artifactName": "CASTLE-Portable-${version}-${arch}.${ext}"
     },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "al902-m",
+        "repo": "C.A.ST.L.E.",
+        "releaseType": "release"
+      }
+    ],
     "asar": true
-  },
-  "dependencies": {
-    "app-builder-bin": "^5.0.0-alpha.10"
   }
 }

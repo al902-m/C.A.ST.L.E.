@@ -24,11 +24,12 @@ out/
 dist/
 *.tsbuildinfo
 
-# Electron / desktop
+# Electron / desktop (Windows NSIS / portable only)
 apps/desktop/dist/
 apps/desktop/out/
-*.AppImage
-*.dmg
+*.exe
+!scripts/*.exe
+*.blockmap
 
 # Cache / data
 data/cache/*.db

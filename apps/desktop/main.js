@@ -1,13 +1,15 @@
 "use strict";
 
 /**
- * C.A.S.T.L.E. Electron shell — window + tray titled "C.A.S.T.L.E."
- * Loads the local Next.js UI; FastAPI runs as a sibling child process.
+ * C.A.S.T.L.E. Electron shell — Windows desktop workstation.
+ * Window + tray titled "C.A.S.T.L.E."; loads local Next.js; FastAPI sibling process.
+ * Installer / auto-update path is Windows-only (NSIS + GitHub Releases).
  */
 
 const { app, BrowserWindow, Tray, Menu, nativeImage, shell } = require("electron");
 const path = require("path");
 const { startSidecars, stopSidecars, WEB_BASE, API_BASE } = require("./sidecar");
+const { setupAutoUpdater } = require("./updater");
 
 const PRODUCT = "C.A.S.T.L.E.";
 
@@ -16,6 +18,8 @@ let mainWindow = null;
 /** @type {Tray | null} */
 let tray = null;
 let quitting = false;
+/** @type {{ enabled: boolean, check?: () => void, quitAndInstall?: Function } | null} */
+let updaterHandle = null;
 
 function iconPath() {
   return path.join(__dirname, "assets", "icon.png");
@@ -37,6 +41,8 @@ function createWindow(webUrl) {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      // Partition stays under Electron userData → layouts / PORT localStorage survive updates
+      partition: "persist:castle",
     },
   });
 
@@ -54,8 +60,8 @@ function createWindow(webUrl) {
   });
 
   mainWindow.on("close", (event) => {
-    if (!quitting && process.platform !== "darwin") {
-      // Keep workstation alive in tray on Windows/Linux
+    if (!quitting) {
+      // Keep workstation alive in tray on Windows
       event.preventDefault();
       mainWindow?.hide();
     }
@@ -70,7 +76,8 @@ function createTray() {
   const icon = nativeImage.createFromPath(iconPath());
   tray = new Tray(icon.isEmpty() ? nativeImage.createEmpty() : icon);
   tray.setToolTip(PRODUCT);
-  const menu = Menu.buildFromTemplate([
+  /** @type {Electron.MenuItemConstructorOptions[]} */
+  const items = [
     {
       label: `Open ${PRODUCT}`,
       click: () => {
@@ -85,6 +92,14 @@ function createTray() {
       label: "API docs",
       click: () => shell.openExternal(`${API_BASE}/docs`),
     },
+  ];
+  if (updaterHandle?.enabled && updaterHandle.check) {
+    items.push({
+      label: "Check for updates",
+      click: () => updaterHandle?.check?.(),
+    });
+  }
+  items.push(
     { type: "separator" },
     {
       label: `Quit ${PRODUCT}`,
@@ -93,7 +108,8 @@ function createTray() {
         app.quit();
       },
     },
-  ]);
+  );
+  const menu = Menu.buildFromTemplate(items);
   tray.setContextMenu(menu);
   tray.on("double-click", () => {
     mainWindow?.show();
@@ -119,15 +135,23 @@ async function boot() {
   await app.whenReady();
   app.setName(PRODUCT);
 
+  // userData holds .env + Chromium localStorage — never overwritten by NSIS updates
+  process.env.CASTLE_USER_DATA = app.getPath("userData");
+  if (app.isPackaged) process.env.CASTLE_PACKAGED = "1";
+
   console.log(`[desktop] ${PRODUCT} starting sidecars…`);
-  const { webUrl } = await startSidecars();
+  console.log(`[desktop] userData=${process.env.CASTLE_USER_DATA}`);
+  const { webUrl } = await startSidecars({
+    userDataPath: process.env.CASTLE_USER_DATA,
+    isPackaged: app.isPackaged,
+  });
+
+  updaterHandle = setupAutoUpdater({
+    getMainWindow: () => mainWindow,
+  });
+
   createTray();
   createWindow(webUrl);
-
-  app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow(webUrl);
-    else mainWindow?.show();
-  });
 }
 
 app.on("before-quit", () => {
@@ -136,8 +160,7 @@ app.on("before-quit", () => {
 });
 
 app.on("window-all-closed", () => {
-  // Persist via tray on Win/Linux; macOS stays until Quit
-  if (process.platform === "darwin") return;
+  // Persist via tray; Quit from tray menu exits
 });
 
 boot().catch((err) => {
