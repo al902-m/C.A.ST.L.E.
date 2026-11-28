@@ -52,7 +52,7 @@ End-user path is **Windows only**: **Download → Install → Launch**. One Elec
 ### Install (3 steps)
 
 1. **Download** `CASTLE-Setup-*-x64.exe` from the latest [GitHub Release](https://github.com/al902-m/C.A.ST.L.E./releases).
-2. **Install** — run the installer → Next / Next / Finish (desktop + Start Menu shortcuts).
+2. **Install** — run the installer → Next / Next / Finish (desktop + Start Menu shortcuts). If C.A.S.T.L.E. is already installed, Setup offers **Update** (keep AppData keys/prefs), **Remove** (uninstall + delete AppData), or **Remove + Reinstall** (replace program files; keep AppData). Silent / auto-update installs skip the prompt and always preserve userData.
 3. **Launch** — double-click **C.A.S.T.L.E.** On first run, **Accept** the institutional disclaimer (not investment advice · open/delayed data · no brokerage), then enter API keys (or continue without keys for delayed / stub data). Disclaimer + keys are saved only under `%APPDATA%\C.A.S.T.L.E.\` (never inside the `.exe`, never committed).
 
 That’s it. Close the window to keep the tray; tray **Quit C.A.S.T.L.E.** stops local API + UI.
@@ -79,7 +79,7 @@ Or: Actions → **Windows installer** → Run workflow → draft Release.
 
 ### Rollback
 
-Re-run an older `CASTLE-Setup-*.exe` from a previous Release. Uninstall does **not** delete `%APPDATA%\C.A.S.T.L.E.\`.
+Re-run an older `CASTLE-Setup-*.exe` from a previous Release. Choose **Update** (or **Remove + Reinstall**) to keep `%APPDATA%\C.A.S.T.L.E.\`. Standalone uninstall and Setup **Remove** ask before deleting AppData (default: keep).
 
 ### Dev / contributors (optional)
 

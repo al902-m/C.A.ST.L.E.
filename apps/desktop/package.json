@@ -1,8 +1,8 @@
 {
   "name": "@castle/desktop",
-  "version": "0.12.1",
+  "version": "0.12.2",
   "private": true,
-  "description": "C.A.S.T.L.E. Windows Electron desktop (NSIS + sidecars + auto-update + audio + Phase 12 disclaimer/hardware; tip includes #14+#15; 0.12.1 castle:// shell fix)",
+  "description": "C.A.S.T.L.E. Windows Electron desktop (NSIS + sidecars + auto-update + audio + Phase 12 disclaimer/hardware; tip includes #14+#15; 0.12.2 existing-install Update/Remove/Reinstall)",
   "main": "main.js",
   "author": "C.A.S.T.L.E.",
   "scripts": {
@@ -112,7 +112,9 @@
       "shortcutName": "C.A.S.T.L.E.",
       "deleteAppDataOnUninstall": false,
       "differentialPackage": true,
-      "runAfterFinish": true
+      "runAfterFinish": true,
+      "include": "installer.nsh",
+      "warningsAsErrors": false
     },
     "portable": {
       "artifactName": "CASTLE-Portable-${version}-${arch}.${ext}"
