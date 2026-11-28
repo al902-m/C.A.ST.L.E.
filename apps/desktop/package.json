@@ -2,7 +2,7 @@
   "name": "@castle/desktop",
   "version": "0.12.0",
   "private": true,
-  "description": "C.A.S.T.L.E. Windows Electron desktop (NSIS + sidecars + auto-update + audio + Phase 12 disclaimer/hardware)",
+  "description": "C.A.S.T.L.E. Windows Electron desktop (NSIS + sidecars + auto-update + audio + Phase 12 disclaimer/hardware; tip includes #14+#15)",
   "main": "main.js",
   "author": "C.A.S.T.L.E.",
   "scripts": {
