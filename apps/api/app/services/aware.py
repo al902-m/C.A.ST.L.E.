@@ -9,7 +9,7 @@ from typing import Any
 
 from app.cache.sqlite_cache import SQLiteTTLCache
 from app.config import Settings
-from app.providers.base import meta_dict
+from app.providers.base import join_providers, meta_dict
 from app.services import ais as ais_svc
 from app.services import hazards as hazards_svc
 from app.services import risk as risk_svc
@@ -207,11 +207,10 @@ async def get_aware(
         score = 0.0
 
     heat = _heat_label(score)
-    providers = []
-    for src in (soc, risk, haz, ais):
-        p = (src.get("meta") or {}).get("provider")
-        if p and p not in providers:
-            providers.append(str(p))
+    provider = join_providers(
+        *((src.get("meta") or {}).get("provider") for src in (soc, risk, haz, ais)),
+        limit=5,
+    ) or "aware"
 
     payload: dict[str, Any] = {
         "ticker": sym,
@@ -223,7 +222,6 @@ async def get_aware(
         "sparkline": spark,
         "inputs": inputs,
     }
-    provider = "+".join(providers[:4]) or "aware"
     fetched_at = cache.set(cache_key, payload, settings.ttl_aware, provider=provider)
     out = dict(payload)
     out["meta"] = meta_dict(

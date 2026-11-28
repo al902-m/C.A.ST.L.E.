@@ -42,11 +42,12 @@ export function SocPanel(props: Props) {
 
   useEffect(() => {
     let cancelled = false;
+    const ac = new AbortController();
     (async () => {
       if (!data) setLoading(true);
       setError(null);
       try {
-        const d = await fetchSocial(debouncedTicker, debouncedQ || null);
+        const d = await fetchSocial(debouncedTicker, debouncedQ || null, ac.signal);
         if (cancelled) return;
         startTransition(() => {
           setData(d);
@@ -54,6 +55,7 @@ export function SocPanel(props: Props) {
           setLastProvider(d.meta.provider);
         });
       } catch (err) {
+        if (cancelled || (err instanceof DOMException && err.name === "AbortError")) return;
         if (!cancelled) setError(err instanceof Error ? err.message : "SOC failed");
       } finally {
         if (!cancelled) setLoading(false);
@@ -61,6 +63,7 @@ export function SocPanel(props: Props) {
     })();
     return () => {
       cancelled = true;
+      ac.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- debounce keys only
   }, [debouncedTicker, debouncedQ, setLastCacheHit, setLastProvider]);

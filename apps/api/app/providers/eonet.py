@@ -8,7 +8,8 @@ BASE = "https://eonet.gsfc.nasa.gov/api/v3/events"
 
 
 async def fetch_events(limit: int = 40, days: int = 14) -> ProviderResult:
-    async with httpx.AsyncClient(timeout=25.0) as client:
+    # Cap cold HAZ gather — sluggish desk UX is a defect
+    async with httpx.AsyncClient(timeout=10.0) as client:
         resp = await client.get(BASE, params={"limit": limit, "days": days, "status": "open"})
         if resp.status_code >= 400:
             return ProviderResult(

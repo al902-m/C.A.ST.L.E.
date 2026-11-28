@@ -31,11 +31,12 @@ export function AwarePanel(props: Props) {
 
   useEffect(() => {
     let cancelled = false;
+    const ac = new AbortController();
     (async () => {
       if (!data) setLoading(true);
       setError(null);
       try {
-        const d = await fetchAware(debouncedTicker, debouncedQ || null);
+        const d = await fetchAware(debouncedTicker, debouncedQ || null, ac.signal);
         if (cancelled) return;
         startTransition(() => {
           setData(d);
@@ -43,6 +44,7 @@ export function AwarePanel(props: Props) {
           setLastProvider(d.meta.provider);
         });
       } catch (err) {
+        if (cancelled || (err instanceof DOMException && err.name === "AbortError")) return;
         if (!cancelled) setError(err instanceof Error ? err.message : "AWARE failed");
       } finally {
         if (!cancelled) setLoading(false);
@@ -50,6 +52,7 @@ export function AwarePanel(props: Props) {
     })();
     return () => {
       cancelled = true;
+      ac.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedTicker, debouncedQ, setLastCacheHit, setLastProvider]);

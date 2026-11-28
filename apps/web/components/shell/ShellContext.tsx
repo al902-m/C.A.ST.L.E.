@@ -193,12 +193,10 @@ function panelParams(
     if (joined) return { mode: "overlap", categories: joined };
     return { mode: "overlap" };
   }
-  if (mnemonic === "SOC") {
-    if (args?.[0] && !TICKER_LIKE(args[0])) return { ticker: resolvedTicker, q: args.join(" ") };
-    return { ticker: resolvedTicker };
-  }
-  if (mnemonic === "AWARE") {
-    if (args?.[0] && !TICKER_LIKE(args[0])) return { ticker: resolvedTicker, q: args.join(" ") };
+  if (mnemonic === "SOC" || mnemonic === "AWARE") {
+    // Leading mnemonic args are keyword queries (SOC OIL / SOC Hormuz density).
+    // Ticker focus uses `AAPL SOC` form — args empty, ticker from resolvedTicker.
+    if (args?.[0]) return { ticker: resolvedTicker, q: args.join(" ") };
     return { ticker: resolvedTicker };
   }
   if (mnemonic === "THREAT" || mnemonic === "ASM") {
@@ -221,10 +219,6 @@ function panelParams(
     return { ticker: resolvedTicker, context: "equity" };
   }
   return { ticker: resolvedTicker };
-}
-
-function TICKER_LIKE(token: string): boolean {
-  return /^[A-Z][A-Z0-9.\-]{0,11}$/.test(token);
 }
 
 export function ShellProvider({ children }: { children: ReactNode }) {

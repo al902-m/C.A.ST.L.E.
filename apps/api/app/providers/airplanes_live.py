@@ -41,7 +41,7 @@ async def fetch_states(
         "filter": "cargo" if cargo_only else "all",
     }
     last_detail = "no endpoint"
-    async with httpx.AsyncClient(timeout=15.0, headers={"User-Agent": UA}, follow_redirects=True) as client:
+    async with httpx.AsyncClient(timeout=6.0, headers={"User-Agent": UA}, follow_redirects=True) as client:
         for template in ENDPOINTS:
             url = template.format(lat=round(lat, 4), lon=round(lon, 4), radius=radius)
             provider = "airplanes_live" if "airplanes.live" in url else "adsb_lol"

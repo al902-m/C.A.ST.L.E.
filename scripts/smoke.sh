@@ -62,5 +62,8 @@ curl -sS "${BASE}/v1/aware?ticker=AAPL" | python3 -c 'import sys,json; d=json.lo
 echo "== GET /v1/threat?context=equity&ticker=AAPL =="
 curl -sS "${BASE}/v1/threat?context=equity&ticker=AAPL" | python3 -c 'import sys,json; d=json.load(sys.stdin); print({"metric":d.get("metric_kind"),"pct":d.get("metric_pct"),"conf":d.get("confidence_pct"),"meta":d.get("meta")})'
 
+echo "== GET /v1/threat?context=natural =="
+curl -sS "${BASE}/v1/threat?context=natural" | python3 -c 'import sys,json; d=json.load(sys.stdin); print({"metric":d.get("metric_kind"),"pct":d.get("metric_pct"),"conf":d.get("confidence_pct"),"meta":d.get("meta")})'
+
 echo "== cache hit recheck /v1/quotes/AAPL =="
 curl -sS "${BASE}/v1/quotes/AAPL" | python3 -c 'import sys,json; d=json.load(sys.stdin); print(d.get("meta"))'

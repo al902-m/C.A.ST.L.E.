@@ -52,7 +52,8 @@ export function WatchlistPanel(_props: IDockviewPanelProps) {
         const entries = await Promise.all(
           watchlist.map(async (t) => {
             try {
-              const [q, bars] = await Promise.all([fetchQuote(t), fetchBars(t, "1Y")]);
+              // 1M bars for sparks — 1Y stampeded cold WL open (Al: lag = defect)
+              const [q, bars] = await Promise.all([fetchQuote(t), fetchBars(t, "1M")]);
               const spark = (bars.bars ?? []).map((b) => b.c).filter((c) => c != null);
               // downsample for density
               const step = Math.max(1, Math.floor(spark.length / 48));

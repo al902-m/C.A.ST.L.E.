@@ -16,8 +16,9 @@ import {
   type LineData,
   type Time,
 } from "lightweight-charts";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, startTransition } from "react";
 import { useShell } from "@/components/shell/ShellContext";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { fetchBars, fetchQuote } from "@/lib/api";
 import { chgColor, fmtNum, fmtPct, fmtVol } from "@/lib/format";
 import { barTimeSec, ema, sma } from "@/lib/indicators";
@@ -88,6 +89,7 @@ function toLine(bars: Bar[], values: (number | null)[]): LineData<Time>[] {
 export function GraphPanel(props: Props) {
   const { activeTicker, setLastCacheHit, setLastProvider } = useShell();
   const ticker = (props.params?.ticker || activeTicker || "AAPL").toUpperCase();
+  const debouncedTicker = useDebouncedValue(ticker, 220);
   const [range, setRange] = useState<BarRange>("1M");
   const [showSma, setShowSma] = useState(true);
   const [showEma, setShowEma] = useState(true);
@@ -108,19 +110,24 @@ export function GraphPanel(props: Props) {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      setLoading(true);
+      if (!bars) setLoading(true);
       setError(null);
       try {
-        const [b, q] = await Promise.all([fetchBars(ticker, range), fetchQuote(ticker)]);
+        const [b, q] = await Promise.all([
+          fetchBars(debouncedTicker, range),
+          fetchQuote(debouncedTicker),
+        ]);
         if (cancelled) return;
-        setBars(b);
-        setQuote(q);
-        setLastCacheHit(Boolean(b.meta.cached || q.meta.cached));
-        setLastProvider(b.meta.provider || q.meta.provider);
-        const last = b.bars[b.bars.length - 1];
-        if (last) {
-          setHint({ o: last.o, h: last.h, l: last.l, c: last.c, v: last.v, t: last.t });
-        }
+        startTransition(() => {
+          setBars(b);
+          setQuote(q);
+          setLastCacheHit(Boolean(b.meta.cached || q.meta.cached));
+          setLastProvider(b.meta.provider || q.meta.provider);
+          const last = b.bars[b.bars.length - 1];
+          if (last) {
+            setHint({ o: last.o, h: last.h, l: last.l, c: last.c, v: last.v, t: last.t });
+          }
+        });
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : "GP failed");
       } finally {
@@ -130,7 +137,8 @@ export function GraphPanel(props: Props) {
     return () => {
       cancelled = true;
     };
-  }, [ticker, range, setLastCacheHit, setLastProvider]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedTicker, range, setLastCacheHit, setLastProvider]);
 
   // Chart lifecycle
   useEffect(() => {

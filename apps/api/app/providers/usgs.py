@@ -10,7 +10,7 @@ FEED = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojso
 
 
 async def fetch_quakes(limit: int = 40) -> ProviderResult:
-    async with httpx.AsyncClient(timeout=20.0) as client:
+    async with httpx.AsyncClient(timeout=10.0) as client:
         resp = await client.get(FEED)
         if resp.status_code >= 400:
             return ProviderResult(
