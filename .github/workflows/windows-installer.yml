@@ -1,5 +1,6 @@
 # Build Windows NSIS + portable installers on windows-latest with bundled
 # Python API + static UI. End users: Download → Install → Launch (no Node/Python).
+# Final tip stack: Phase 12 (#15) on #14 — NSIS + sidecars + disclaimer + keys + GFX + audio + anti-RE.
 #
 # Repo name ends with "." which Windows rejects as a folder name — clone into D:\castle.
 name: Windows installer
