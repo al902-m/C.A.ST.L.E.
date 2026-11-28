@@ -77,9 +77,9 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
+          # No npm cache: repo lives at D:/castle (outside default GITHUB_WORKSPACE)
+          # because the GitHub repo name ends with "." which Windows rejects as a path.
           node-version: "20"
-          cache: npm
-          cache-dependency-path: D:/castle/package-lock.json
 
       - name: Install workspaces
         shell: bash
