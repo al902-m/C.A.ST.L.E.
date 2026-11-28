@@ -2,6 +2,7 @@ import type {
   AirResponse,
   AisResponse,
   BarsResponse,
+  CompareResponse,
   CryptoResponse,
   FundamentalsResponse,
   HazardsResponse,
@@ -9,6 +10,8 @@ import type {
   NewsResponse,
   ProviderStatusResponse,
   QuoteResponse,
+  ScreenerFilters,
+  ScreenerResponse,
   WeatherResponse,
   YieldCurveResponse,
 } from "@castle/shared";
@@ -85,6 +88,28 @@ export function fetchAir(bbox?: string | null, cargo = true) {
 export function fetchCrypto(ids?: string | null) {
   const q = ids ? `?ids=${encodeURIComponent(ids)}` : "";
   return getJson<CryptoResponse>(`/v1/crypto${q}`);
+}
+
+export function fetchScreener(filters: ScreenerFilters = {}) {
+  const params = new URLSearchParams();
+  if (filters.sector) params.set("sector", filters.sector);
+  if (filters.industry) params.set("industry", filters.industry);
+  if (filters.exchange) params.set("exchange", filters.exchange);
+  if (filters.min_market_cap != null) params.set("min_market_cap", String(filters.min_market_cap));
+  if (filters.max_market_cap != null) params.set("max_market_cap", String(filters.max_market_cap));
+  if (filters.min_pe != null) params.set("min_pe", String(filters.min_pe));
+  if (filters.max_pe != null) params.set("max_pe", String(filters.max_pe));
+  if (filters.min_price != null) params.set("min_price", String(filters.min_price));
+  if (filters.max_price != null) params.set("max_price", String(filters.max_price));
+  if (filters.limit != null) params.set("limit", String(filters.limit));
+  const q = params.toString();
+  return getJson<ScreenerResponse>(`/v1/screener${q ? `?${q}` : ""}`);
+}
+
+export function fetchCompare(ticker: string, maxPeers = 5) {
+  return getJson<CompareResponse>(
+    `/v1/compare/${encodeURIComponent(ticker)}?max_peers=${maxPeers}`,
+  );
 }
 
 export function wsQuotesUrl(tickers: string[]): string {

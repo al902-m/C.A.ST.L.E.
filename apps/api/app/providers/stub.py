@@ -171,3 +171,174 @@ def stub_macro(series_id: str) -> ProviderResult:
         mode="STUB",
         detail="Macro stub — set FRED_API_KEY for live series (BoC Valet used for CAD rates when applicable)",
     )
+
+
+# Demo universe for EQS when FMP budget/key unavailable (no network).
+_STUB_SCREENER: list[dict[str, Any]] = [
+    {
+        "ticker": "AAPL",
+        "name": "Apple Inc.",
+        "sector": "Technology",
+        "industry": "Consumer Electronics",
+        "exchange": "NASDAQ",
+        "market_cap": 3_200_000_000_000,
+        "price": 190.0,
+        "pe": 30.0,
+        "beta": 1.2,
+        "volume": 50_000_000,
+        "source": "stub",
+    },
+    {
+        "ticker": "MSFT",
+        "name": "Microsoft Corporation",
+        "sector": "Technology",
+        "industry": "Software—Infrastructure",
+        "exchange": "NASDAQ",
+        "market_cap": 2_900_000_000_000,
+        "price": 420.0,
+        "pe": 35.0,
+        "beta": 0.9,
+        "volume": 25_000_000,
+        "source": "stub",
+    },
+    {
+        "ticker": "NVDA",
+        "name": "NVIDIA Corporation",
+        "sector": "Technology",
+        "industry": "Semiconductors",
+        "exchange": "NASDAQ",
+        "market_cap": 2_500_000_000_000,
+        "price": 900.0,
+        "pe": 65.0,
+        "beta": 1.7,
+        "volume": 40_000_000,
+        "source": "stub",
+    },
+    {
+        "ticker": "GOOGL",
+        "name": "Alphabet Inc.",
+        "sector": "Communication Services",
+        "industry": "Internet Content & Information",
+        "exchange": "NASDAQ",
+        "market_cap": 2_000_000_000_000,
+        "price": 165.0,
+        "pe": 24.0,
+        "beta": 1.05,
+        "volume": 20_000_000,
+        "source": "stub",
+    },
+    {
+        "ticker": "AMZN",
+        "name": "Amazon.com Inc.",
+        "sector": "Consumer Cyclical",
+        "industry": "Internet Retail",
+        "exchange": "NASDAQ",
+        "market_cap": 1_900_000_000_000,
+        "price": 185.0,
+        "pe": 45.0,
+        "beta": 1.15,
+        "volume": 35_000_000,
+        "source": "stub",
+    },
+    {
+        "ticker": "JPM",
+        "name": "JPMorgan Chase & Co.",
+        "sector": "Financial Services",
+        "industry": "Banks—Diversified",
+        "exchange": "NYSE",
+        "market_cap": 550_000_000_000,
+        "price": 195.0,
+        "pe": 12.0,
+        "beta": 1.1,
+        "volume": 10_000_000,
+        "source": "stub",
+    },
+    {
+        "ticker": "XOM",
+        "name": "Exxon Mobil Corporation",
+        "sector": "Energy",
+        "industry": "Oil & Gas Integrated",
+        "exchange": "NYSE",
+        "market_cap": 480_000_000_000,
+        "price": 110.0,
+        "pe": 13.5,
+        "beta": 0.85,
+        "volume": 15_000_000,
+        "source": "stub",
+    },
+    {
+        "ticker": "JNJ",
+        "name": "Johnson & Johnson",
+        "sector": "Healthcare",
+        "industry": "Drug Manufacturers—General",
+        "exchange": "NYSE",
+        "market_cap": 380_000_000_000,
+        "price": 155.0,
+        "pe": 15.0,
+        "beta": 0.55,
+        "volume": 8_000_000,
+        "source": "stub",
+    },
+    {
+        "ticker": "UNH",
+        "name": "UnitedHealth Group",
+        "sector": "Healthcare",
+        "industry": "Healthcare Plans",
+        "exchange": "NYSE",
+        "market_cap": 450_000_000_000,
+        "price": 520.0,
+        "pe": 22.0,
+        "beta": 0.7,
+        "volume": 4_000_000,
+        "source": "stub",
+    },
+    {
+        "ticker": "META",
+        "name": "Meta Platforms Inc.",
+        "sector": "Communication Services",
+        "industry": "Internet Content & Information",
+        "exchange": "NASDAQ",
+        "market_cap": 1_300_000_000_000,
+        "price": 500.0,
+        "pe": 28.0,
+        "beta": 1.3,
+        "volume": 18_000_000,
+        "source": "stub",
+    },
+]
+
+_STUB_PEERS: dict[str, list[str]] = {
+    "AAPL": ["MSFT", "GOOGL", "AMZN", "META", "NVDA"],
+    "MSFT": ["AAPL", "GOOGL", "AMZN", "ORCL", "CRM"],
+    "NVDA": ["AMD", "AVGO", "TSM", "INTC", "QCOM"],
+    "GOOGL": ["META", "AAPL", "MSFT", "AMZN", "NFLX"],
+    "AMZN": ["WMT", "TGT", "BABA", "SHOP", "EBAY"],
+    "META": ["GOOGL", "SNAP", "PINS", "TTD", "NFLX"],
+    "JPM": ["BAC", "WFC", "C", "GS", "MS"],
+}
+
+
+def stub_screener() -> ProviderResult:
+    rows = [dict(r) for r in _STUB_SCREENER]
+    return ProviderResult(
+        data={"rows": rows},
+        provider="stub",
+        mode="STUB",
+        detail="EQS stub universe — set FMP_API_KEY or use cached fundamentals",
+    )
+
+
+def has_curated_peers(ticker: str) -> bool:
+    return ticker.upper() in _STUB_PEERS
+
+
+def stub_peers(ticker: str) -> ProviderResult:
+    symbol = ticker.upper()
+    peers = list(_STUB_PEERS.get(symbol) or ["AAPL", "MSFT", "GOOGL", "AMZN", "NVDA"])
+    peers = [p for p in peers if p != symbol][:6]
+    return ProviderResult(
+        data={"peers": peers},
+        provider="stub",
+        mode="STUB",
+        detail="COMP stub peers — FMP peers unavailable or unconfigured",
+    )

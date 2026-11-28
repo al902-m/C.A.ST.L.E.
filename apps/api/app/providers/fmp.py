@@ -171,3 +171,127 @@ async def fetch_fundamentals(settings: Settings, ticker: str) -> ProviderResult 
                 f" (stmts={len(statements)})"
             ),
         )
+
+
+async def fetch_screener(
+    settings: Settings,
+    *,
+    sector: str | None = None,
+    industry: str | None = None,
+    exchange: str | None = None,
+    min_market_cap: float | None = None,
+    max_market_cap: float | None = None,
+    min_price: float | None = None,
+    max_price: float | None = None,
+    limit: int = 50,
+) -> ProviderResult | None:
+    """Company screener — single FMP call (counts against 250/day)."""
+    if not settings.fmp_configured:
+        return None
+    params: dict[str, Any] = {
+        "apikey": settings.fmp_api_key,
+        "limit": max(1, min(int(limit), 100)),
+        "isActivelyTrading": "true",
+        "isEtf": "false",
+        "isFund": "false",
+    }
+    if sector:
+        params["sector"] = sector
+    if industry:
+        params["industry"] = industry
+    if exchange:
+        params["exchange"] = exchange
+    if min_market_cap is not None:
+        params["marketCapMoreThan"] = int(min_market_cap)
+    if max_market_cap is not None:
+        params["marketCapLowerThan"] = int(max_market_cap)
+    if min_price is not None:
+        params["priceMoreThan"] = float(min_price)
+    if max_price is not None:
+        params["priceLowerThan"] = float(max_price)
+
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        status, rows = await _get_json(client, "company-screener", params)
+        if status >= 400 or not isinstance(rows, list):
+            return ProviderResult(
+                data={"rows": []},
+                provider="fmp",
+                mode="UNAVAILABLE",
+                detail=f"FMP company-screener HTTP {status}",
+            )
+        out: list[dict[str, Any]] = []
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            sym = (row.get("symbol") or "").upper()
+            if not sym:
+                continue
+            out.append(
+                {
+                    "ticker": sym,
+                    "name": row.get("companyName") or row.get("name"),
+                    "sector": row.get("sector"),
+                    "industry": row.get("industry"),
+                    "exchange": row.get("exchangeShortName") or row.get("exchange"),
+                    "market_cap": _num(row.get("marketCap")),
+                    "price": _num(row.get("price")),
+                    "pe": _num(
+                        row.get("pe")
+                        or row.get("priceEarningsRatio")
+                        or row.get("priceToEarningsRatio")
+                    ),
+                    "beta": _num(row.get("beta")),
+                    "volume": _num(row.get("volume")),
+                    "source": "fmp",
+                }
+            )
+        return ProviderResult(
+            data={"rows": out},
+            provider="fmp",
+            mode="LIVE",
+            detail=f"FMP company-screener n={len(out)}",
+        )
+
+
+async def fetch_peers(settings: Settings, ticker: str) -> ProviderResult | None:
+    """Peer symbols for COMP — single FMP call."""
+    if not settings.fmp_configured:
+        return None
+    symbol = ticker.upper()
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        status, payload = await _get_json(
+            client, "stock-peers", {"symbol": symbol, "apikey": settings.fmp_api_key}
+        )
+        peers: list[str] = []
+        if status < 400 and payload is not None:
+            if isinstance(payload, list):
+                for item in payload:
+                    if isinstance(item, str):
+                        peers.append(item.upper())
+                    elif isinstance(item, dict):
+                        # stable shape: {symbol, peersList: [...]} or peers field
+                        if item.get("symbol") and str(item.get("symbol")).upper() == symbol:
+                            raw = item.get("peersList") or item.get("peers") or []
+                            if isinstance(raw, list):
+                                peers.extend(str(p).upper() for p in raw if p)
+                        elif item.get("symbol"):
+                            peers.append(str(item["symbol"]).upper())
+            elif isinstance(payload, dict):
+                raw = payload.get("peersList") or payload.get("peers") or []
+                if isinstance(raw, list):
+                    peers.extend(str(p).upper() for p in raw if p)
+
+        peers = [p for p in dict.fromkeys(peers) if p and p != symbol]
+        if not peers:
+            return ProviderResult(
+                data={"peers": []},
+                provider="fmp",
+                mode="UNAVAILABLE",
+                detail=f"FMP stock-peers empty/HTTP {status}",
+            )
+        return ProviderResult(
+            data={"peers": peers},
+            provider="fmp",
+            mode="LIVE",
+            detail=f"FMP stock-peers n={len(peers)}",
+        )

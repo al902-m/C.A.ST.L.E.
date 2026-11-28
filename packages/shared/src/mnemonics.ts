@@ -12,6 +12,9 @@ export const MNEMONICS = [
   "AIS",
   "AIR",
   "CRYPTO",
+  "EQS",
+  "COMP",
+  "PORT",
 ] as const;
 
 export type Mnemonic = (typeof MNEMONICS)[number];
@@ -33,6 +36,12 @@ export const MNEMONIC_ALIASES: Record<string, Mnemonic> = {
   FLIGHT: "AIR",
   XBT: "CRYPTO",
   COIN: "CRYPTO",
+  SCREEN: "EQS",
+  SCREENER: "EQS",
+  PEERS: "COMP",
+  COMPARE: "COMP",
+  PORTFOLIO: "PORT",
+  PF: "PORT",
 };
 
 export const MNEMONIC_LABELS: Record<Mnemonic, string> = {
@@ -48,6 +57,9 @@ export const MNEMONIC_LABELS: Record<Mnemonic, string> = {
   AIS: "Maritime AIS",
   AIR: "ADS-B / cargo",
   CRYPTO: "Crypto spot",
+  EQS: "Equity screener",
+  COMP: "Peer comparison",
+  PORT: "Portfolio notepad",
 };
 
 /** Phase 1–4 equity/core modules (unchanged behaviour). */
@@ -55,6 +67,9 @@ export const CORE_MNEMONICS = ["CMD", "WL", "GP", "DES", "FA", "MACRO", "NEWS"] 
 
 /** Phase 5+ expansion modules (plan §11). */
 export const EXPANSION_MNEMONICS = ["HAZ", "WX", "AIS", "AIR", "CRYPTO"] as const;
+
+/** Phase 6 desk tools (plan §11 leftovers that fit free APIs). */
+export const DESK_MNEMONICS = ["EQS", "COMP", "PORT"] as const;
 
 export function resolveMnemonic(token: string): Mnemonic | null {
   const upper = token.trim().toUpperCase();

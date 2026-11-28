@@ -15,6 +15,9 @@ MNEMONICS = (
     "AIS",
     "AIR",
     "CRYPTO",
+    "EQS",
+    "COMP",
+    "PORT",
 )
 
 MNEMONIC_ALIASES = {
@@ -34,6 +37,12 @@ MNEMONIC_ALIASES = {
     "FLIGHT": "AIR",
     "XBT": "CRYPTO",
     "COIN": "CRYPTO",
+    "SCREEN": "EQS",
+    "SCREENER": "EQS",
+    "PEERS": "COMP",
+    "COMPARE": "COMP",
+    "PORTFOLIO": "PORT",
+    "PF": "PORT",
 }
 
 

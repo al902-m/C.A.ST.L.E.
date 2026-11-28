@@ -98,18 +98,31 @@ export function TopStrip() {
         <span className="tracking-[0.22em] text-[var(--accent-amber)] font-semibold shrink-0">
           C.A.S.T.L.E.
         </span>
-        <span className="text-[var(--text-muted)] shrink-0">PHASE 5</span>
+        <span className="text-[var(--text-muted)] shrink-0">PHASE 6</span>
         <span className="text-[var(--accent-amber)] tracking-wider truncate" title="Active ticker">
           {activeTicker}
         </span>
         <nav className="hidden sm:flex items-center gap-1 text-[var(--text-muted)]">
-          {["DES", "GP", "FA", "NEWS", "WL", "MACRO", "HAZ", "WX", "AIS", "AIR", "CRYPTO"].map(
-            (m) => (
-              <span key={m} className="px-1">
-                {m}
-              </span>
-            ),
-          )}
+          {[
+            "DES",
+            "GP",
+            "FA",
+            "NEWS",
+            "WL",
+            "MACRO",
+            "HAZ",
+            "WX",
+            "AIS",
+            "AIR",
+            "CRYPTO",
+            "EQS",
+            "COMP",
+            "PORT",
+          ].map((m) => (
+            <span key={m} className="px-1">
+              {m}
+            </span>
+          ))}
         </nav>
       </div>
       <div className="flex items-center gap-3 text-[var(--text-muted)] tabular shrink-0">

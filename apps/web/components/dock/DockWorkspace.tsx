@@ -20,6 +20,9 @@ import { WeatherPanel } from "@/components/panels/WeatherPanel";
 import { AisPanel } from "@/components/panels/AisPanel";
 import { AirPanel } from "@/components/panels/AirPanel";
 import { CryptoPanel } from "@/components/panels/CryptoPanel";
+import { EqsPanel } from "@/components/panels/EqsPanel";
+import { CompPanel } from "@/components/panels/CompPanel";
+import { PortPanel } from "@/components/panels/PortPanel";
 import { applyDefaultLayout, loadLayout, saveLayout } from "./layoutPersistence";
 
 export function DockWorkspace() {
@@ -39,6 +42,9 @@ export function DockWorkspace() {
       ais: AisPanel,
       air: AirPanel,
       crypto: CryptoPanel,
+      eqs: EqsPanel,
+      comp: CompPanel,
+      port: PortPanel,
       // fallback empty
       empty: (_props: IDockviewPanelProps) => (
         <div className="p-3 font-mono text-xs text-[var(--text-muted)]">Empty pane</div>
