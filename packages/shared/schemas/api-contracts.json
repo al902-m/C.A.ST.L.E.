@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CASTLEApiContracts",
+  "description": "Phase 2 REST contract summary mirrored for TS/Python consumers",
+  "endpoints": [
+    { "method": "GET", "path": "/health" },
+    { "method": "GET", "path": "/v1/quotes/{ticker}" },
+    { "method": "GET", "path": "/v1/bars/{ticker}", "query": ["range"] },
+    { "method": "GET", "path": "/v1/fundamentals/{ticker}" },
+    { "method": "GET", "path": "/v1/news", "query": ["ticker"] },
+    { "method": "GET", "path": "/v1/macro/series/{series_id}" },
+    { "method": "GET", "path": "/v1/macro/yield-curve" },
+    { "method": "GET", "path": "/v1/provider-status" },
+    { "method": "WS", "path": "/v1/stream/quotes", "query": ["tickers"] }
+  ]
+}

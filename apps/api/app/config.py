@@ -1,0 +1,76 @@
+from __future__ import annotations
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=(".env", "apps/api/.env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    alpaca_api_key: str = ""
+    alpaca_api_secret: str = ""
+    fmp_api_key: str = ""
+    finnhub_api_key: str = ""
+    fred_api_key: str = ""
+    sec_user_agent: str = "C.A.S.T.L.E. Personal contact@example.com"
+    twelvedata_api_key: str = ""
+    openfigi_api_key: str = ""
+
+    cache_db_path: str = "data/cache/castle.db"
+    api_host: str = "0.0.0.0"
+    api_port: int = 8000
+    cors_origins: str = "http://localhost:3000"
+    fmp_daily_budget: int = 250
+
+    # TTL defaults (seconds) from plan §4.3
+    ttl_quote: int = 30
+    ttl_bars_intraday: int = 120
+    ttl_bars_daily: int = 21600
+    ttl_fundamentals: int = 86400
+    ttl_news: int = 600
+    ttl_macro: int = 21600
+    ttl_figi: int = 604800
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def alpaca_configured(self) -> bool:
+        return bool(self.alpaca_api_key and self.alpaca_api_secret)
+
+    @property
+    def fmp_configured(self) -> bool:
+        return bool(self.fmp_api_key)
+
+    @property
+    def finnhub_configured(self) -> bool:
+        return bool(self.finnhub_api_key)
+
+    @property
+    def fred_configured(self) -> bool:
+        return bool(self.fred_api_key)
+
+    @property
+    def twelvedata_configured(self) -> bool:
+        return bool(self.twelvedata_api_key)
+
+    @property
+    def openfigi_configured(self) -> bool:
+        return bool(self.openfigi_api_key)
+
+    def ensure_cache_dir(self) -> Path:
+        path = Path(self.cache_db_path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        return path
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

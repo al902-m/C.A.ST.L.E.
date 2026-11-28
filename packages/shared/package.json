@@ -1,0 +1,19 @@
+{
+  "name": "@castle/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared types and mnemonics for C.A.S.T.L.E.",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./mnemonics": "./src/mnemonics.ts",
+    "./types": "./src/types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}
