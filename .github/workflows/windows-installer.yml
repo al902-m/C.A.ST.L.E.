@@ -13,6 +13,12 @@ on:
   push:
     tags:
       - "v*"
+  pull_request:
+    paths:
+      - "apps/desktop/**"
+      - ".github/workflows/windows-installer.yml"
+      - "scripts/dist-win.sh"
+      - "package-lock.json"
   workflow_dispatch:
     inputs:
       channel:
@@ -31,6 +37,7 @@ on:
 
 permissions:
   contents: write
+  # pull_request runs only need artifact upload; release steps are tag/dispatch gated
 
 concurrency:
   group: windows-installer-${{ github.ref }}
