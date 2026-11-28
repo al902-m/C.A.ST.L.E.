@@ -7,6 +7,7 @@ from app.cache.sqlite_cache import SQLiteTTLCache
 from app.config import Settings
 from app.providers import eonet, gdacs, usgs
 from app.providers.base import meta_dict
+from app.providers.concurrency import limited
 
 # Desk budget for cold HAZ — don't stall on a single slow free feed
 _HAZ_BUDGET_S = 6.0
@@ -55,16 +56,15 @@ async def _refresh_hazards(settings: Settings, cache: SQLiteTTLCache, key: str) 
 async def _fetch_and_store(
     settings: Settings, cache: SQLiteTTLCache, key: str
 ) -> dict[str, Any]:
+    # Phase 12: CASTLE_FETCH_CONCURRENCY gates parallel upstreams (Intel Efficiency)
     tasks = {
-        asyncio.create_task(usgs.fetch_quakes(), name="usgs"): "usgs",
-        asyncio.create_task(eonet.fetch_events(), name="eonet"): "eonet",
-        asyncio.create_task(gdacs.fetch_events(), name="gdacs"): "gdacs",
+        asyncio.create_task(limited(usgs.fetch_quakes()), name="usgs"): "usgs",
+        asyncio.create_task(limited(eonet.fetch_events()), name="eonet"): "eonet",
+        asyncio.create_task(limited(gdacs.fetch_events()), name="gdacs"): "gdacs",
     }
     done, pending = await asyncio.wait(set(tasks), timeout=_HAZ_BUDGET_S)
     for task in pending:
         task.cancel()
-        name = tasks[task]
-        # note cancelled feeds in detail below
 
     events: list[dict[str, Any]] = []
     providers: list[str] = []

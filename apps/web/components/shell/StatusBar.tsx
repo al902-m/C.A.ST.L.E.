@@ -8,6 +8,16 @@ import {
   setAudioPrefs,
   type AudioPrefs,
 } from "@/lib/desktopAudio";
+import {
+  getHardwareState,
+  graphicsFromState,
+  GRAPHICS_PROFILE_COPY,
+  isCastleDesktopHardware,
+  setPerfMode,
+  type GraphicsProfileId,
+  type HardwareState,
+  type PerfMode,
+} from "@/lib/desktopHardware";
 import { useShell } from "./ShellContext";
 import { clearLayout } from "@/components/dock/layoutPersistence";
 
@@ -46,10 +56,19 @@ export function TopStrip() {
       }
     };
     void load();
-    const id = window.setInterval(load, 60_000);
+    let id = 0;
+    void getHardwareState().then((hw) => {
+      if (cancelled) return;
+      const g = graphicsFromState(hw);
+      id = window.setInterval(load, g.statusPollMs);
+    });
+    const fallback = window.setTimeout(() => {
+      if (!cancelled && !id) id = window.setInterval(load, 60_000);
+    }, 800);
     return () => {
       cancelled = true;
-      window.clearInterval(id);
+      window.clearTimeout(fallback);
+      if (id) window.clearInterval(id);
     };
   }, [setProviderStatus, setStreamHealth]);
 
@@ -105,7 +124,7 @@ export function TopStrip() {
         <span className="tracking-[0.22em] text-[var(--accent-amber)] font-semibold shrink-0">
           C.A.S.T.L.E.
         </span>
-        <span className="text-[var(--text-muted)] shrink-0">PHASE 11</span>
+        <span className="text-[var(--text-muted)] shrink-0">PHASE 12</span>
         <span className="text-[var(--accent-amber)] tracking-wider truncate" title="Active ticker">
           {activeTicker}
         </span>
@@ -258,6 +277,160 @@ function AudioSettingsStrip() {
   );
 }
 
+const GFX_ORDER: GraphicsProfileId[] = ["efficiency", "balanced", "performance", "max"];
+
+function shortGfxLabel(mode: PerfMode, effective: GraphicsProfileId): string {
+  if (mode === "auto") return `GFX·AUTO/${effective.slice(0, 3).toUpperCase()}`;
+  if (mode === "efficiency") return "GFX·EFF";
+  if (mode === "balanced") return "GFX·BAL";
+  if (mode === "performance") return "GFX·PERF";
+  return "GFX·MAX";
+}
+
+function PerfSettingsStrip() {
+  const desktop = isCastleDesktopHardware();
+  const [open, setOpen] = useState(false);
+  const [state, setState] = useState<HardwareState | null>(null);
+
+  useEffect(() => {
+    if (!desktop) return;
+    let cancelled = false;
+    void getHardwareState().then((s) => {
+      if (!cancelled) setState(s);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [desktop]);
+
+  if (!desktop) return null;
+
+  const mode = state?.prefs?.mode ?? "auto";
+  const effective = (state?.profile?.effective ?? "balanced") as GraphicsProfileId;
+  const recommended = (state?.profile?.recommended ?? effective) as GraphicsProfileId;
+  const g = graphicsFromState(state);
+  const label = shortGfxLabel(mode, effective);
+
+  const apply = async (next: PerfMode) => {
+    const saved = await setPerfMode(next);
+    if (saved) setState(saved);
+  };
+
+  return (
+    <div className="relative shrink-0">
+      <button
+        type="button"
+        className="text-[var(--text-muted)] hover:text-[var(--accent-amber)] tracking-[0.08em]"
+        onClick={() => setOpen((v) => !v)}
+        title="Graphics profile (userData)"
+      >
+        {label}
+      </button>
+      {open && state?.profile && (
+        <div
+          className="absolute bottom-full right-0 mb-1 z-40 w-[22rem] text-[10px] font-mono border"
+          style={{
+            background: "#0A0A0C",
+            borderColor: "var(--border-subtle)",
+            color: "var(--text-primary)",
+            boxShadow: "0 0 0 1px rgba(212,160,23,0.08)",
+          }}
+          role="dialog"
+          aria-label="Graphics profile"
+        >
+          <div
+            className="px-3 py-2 border-b flex items-baseline justify-between gap-2"
+            style={{ borderColor: "var(--border-subtle)" }}
+          >
+            <span className="text-[var(--accent-amber)] tracking-[0.18em]">GRAPHICS · PROFILE</span>
+            <span className="text-[var(--text-muted)] tracking-wider">OLED DESK</span>
+          </div>
+          <p className="px-3 py-2 text-[var(--text-muted)] leading-snug border-b" style={{ borderColor: "var(--border-subtle)" }}>
+            Selectable profiles tied to detected specs. Auto defaults from CPU/GPU. Persist in userData.
+            Tickers / tables stay on the CPU path.
+          </p>
+
+          <button
+            type="button"
+            className="w-full text-left px-3 py-2 border-b hover:bg-[var(--bg-elevated)]"
+            style={{
+              borderColor: "var(--border-subtle)",
+              borderLeft: mode === "auto" ? "2px solid var(--accent-amber)" : "2px solid transparent",
+            }}
+            onClick={() => void apply("auto")}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className={mode === "auto" ? "text-[var(--accent-amber)] tracking-[0.14em]" : "tracking-[0.14em]"}>
+                AUTO
+              </span>
+              <span className="text-[var(--text-muted)] tracking-wider">
+                → {GRAPHICS_PROFILE_COPY[recommended].title}
+              </span>
+            </div>
+            <div className="text-[var(--text-muted)] mt-0.5 leading-snug">
+              Hardware default · currently {effective.toUpperCase()}
+            </div>
+          </button>
+
+          {GFX_ORDER.map((id) => {
+            const copy = GRAPHICS_PROFILE_COPY[id];
+            const selected = mode === id;
+            const isRec = recommended === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                className="w-full text-left px-3 py-2 border-b hover:bg-[var(--bg-elevated)]"
+                style={{
+                  borderColor: "var(--border-subtle)",
+                  borderLeft: selected ? "2px solid var(--accent-amber)" : "2px solid transparent",
+                }}
+                onClick={() => void apply(id)}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className={selected ? "text-[var(--accent-amber)] tracking-[0.14em]" : "tracking-[0.14em]"}>
+                    {copy.title}
+                  </span>
+                  <span className="text-[var(--text-muted)] tracking-wider">
+                    {isRec ? "REC" : id === "max" ? "NVIDIA+" : ""}
+                  </span>
+                </div>
+                <div className="text-[var(--text-muted)] mt-0.5 leading-snug">{copy.blurb}</div>
+              </button>
+            );
+          })}
+
+          <div className="px-3 py-2 text-[var(--text-muted)] leading-snug space-y-0.5">
+            <div className="truncate tracking-wider" title={state.profile.cpu.model}>
+              CPU · {state.profile.cpu.logicalCores}T · {state.profile.cpu.vendor.toUpperCase()}
+              {state.profile.cpu.beefy ? " · BEEFY" : ""}
+            </div>
+            <div className="truncate tracking-wider" title={state.profile.gpu.primary}>
+              GPU · {state.profile.gpu.hasNvidia ? "NVIDIA" : state.profile.gpu.primary}
+            </div>
+            <div className="tracking-wider">
+              LIVE · {g.mapDensity.toUpperCase()} MAP · AIR {Math.round(g.airRefreshMs / 1000)}s · FETCH×
+              {state.profile.fetchConcurrency}
+              {g.gpuCompositing ? " · MAP GPU" : " · MAP CPU"}
+            </div>
+            {state.relaunchHint && (
+              <p className="text-[var(--accent-amber)] pt-1 leading-snug">{state.relaunchHint}</p>
+            )}
+          </div>
+          <button
+            type="button"
+            className="w-full text-left px-3 py-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] tracking-[0.14em] border-t"
+            style={{ borderColor: "var(--border-subtle)" }}
+            onClick={() => setOpen(false)}
+          >
+            CLOSE
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function BottomStrip() {
   const { openCmd } = useShell();
 
@@ -275,10 +448,12 @@ export function BottomStrip() {
           / CMD
         </button>
         <span className="truncate tracking-wide">
-          Personal desk · free-tier / delayed · API {API_URL.replace(/^https?:\/\//, "")}
+          Institutional research · not advice · free-tier / delayed · API{" "}
+          {API_URL.replace(/^https?:\/\//, "")}
         </span>
       </div>
       <div className="flex items-center gap-3 shrink-0">
+        <PerfSettingsStrip />
         <AudioSettingsStrip />
         <button
           type="button"
