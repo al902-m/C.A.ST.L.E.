@@ -101,7 +101,7 @@ export function SocPanel(props: Props) {
             className="px-2.5 py-1 text-[9px] tracking-[0.14em] text-[var(--text-muted)] shrink-0 border-b"
             style={{ borderColor: "var(--border-subtle)" }}
           >
-            PUBLIC HEADLINES
+            PUBLIC HEADLINE PROXIES
             {loading ? " · UPDATING" : ""}
           </div>
           <div className="flex-1 min-h-0">
@@ -110,7 +110,7 @@ export function SocPanel(props: Props) {
               rowHeight={52}
               empty={
                 <div className="px-2.5 py-3 text-[var(--text-muted)] tracking-wide">
-                  No headlines available
+                  No public headlines in cache
                 </div>
               }
               renderRow={(item) => (

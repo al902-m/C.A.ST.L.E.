@@ -123,8 +123,9 @@
     <main>
       <h1>C.A.S.T.L.E.</h1>
       <p class="lede">
-        First launch — save API keys into your protected user data folder. Keys never ship inside the
-        installer. Leave blank to run in stub mode; you can edit later.
+        Workstation setup — store provider credentials in your protected user data folder. Keys never
+        ship inside the installer package. Fields may be left blank for delayed / stub data; edit later
+        under <code style="font-family: inherit">%APPDATA%\C.A.S.T.L.E.\.env</code>.
       </p>
       <form id="keys">
         <div class="row">
@@ -173,11 +174,11 @@
         />
         <label class="note" style="display: flex; gap: 8px; align-items: flex-start; margin-top: 18px">
           <input type="checkbox" id="welcomeVoice" checked style="width: auto; margin-top: 3px" />
-          <span>Enable welcome voice (“Welcome to Castle.” once per launch — change later in AUDIO)</span>
+          <span>Welcome voice on cold start (“Welcome to Castle.” once — adjustable later via AUDIO)</span>
         </label>
         <div class="actions">
           <button class="primary" type="submit">Save &amp; launch</button>
-          <button class="ghost" type="button" id="skip">Continue without keys (stub)</button>
+          <button class="ghost" type="button" id="skip">Continue without keys</button>
         </div>
         <p class="note" id="pathNote"></p>
         <p class="status" id="status"></p>
@@ -207,7 +208,7 @@
           const res = await api.saveFirstRunEnv(payload);
           if (!res?.ok) throw new Error(res?.error || "save failed");
           status.className = "status ok";
-          status.textContent = "Saved. Starting workstation…";
+          status.textContent = "Credentials saved. Starting workstation…";
         } catch (err) {
           status.className = "status err";
           status.textContent = String(err?.message || err);

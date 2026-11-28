@@ -36,30 +36,30 @@ Merge open PRs **bottom-up** onto `main` (each branch stacks on the previous pha
 | 4 | [#5](https://github.com/al902-m/C.A.ST.L.E./pull/5) | `cursor/castle-phase5-modules-5d65` | HAZ / WX / AIS / AIR / CRYPTO |
 | 5 | [#6](https://github.com/al902-m/C.A.ST.L.E./pull/6) | `cursor/castle-phase6-desk-tools-b84b` | EQS / COMP / PORT desk tools |
 | 6 | [#7](https://github.com/al902-m/C.A.ST.L.E./pull/7) | `cursor/castle-phase7-desktop-2ffc` | Electron desktop + sidecars |
-| 7 | [#8+](https://github.com/al902-m/C.A.ST.L.E./pulls) | `cursor/castle-phase8-risk-overlays-477c` | RISK / GEO / OVERLAP + §11 gap-fill |
-| 8 | *(installer PR)* | `cursor/castle-windows-installer-updates-fbd8` | Windows NSIS + auto-update + GHA |
-| 9 | *(Phase 10)* | `cursor/castle-phase10-audio-dc5d` | Welcome voice + UI cues (stacks on installer) |
-| 10 | *(Phase 11)* | `cursor/castle-phase11-social-threat-e4cd` | SOC / AWARE / THREAT + desktop pack harden (stacks on audio) |
+| 7 | [#9](https://github.com/al902-m/C.A.ST.L.E./pull/9) | `cursor/castle-phase8-risk-overlays-477c` | RISK / GEO / OVERLAP + §11 gap-fill |
+| 8 | [#10](https://github.com/al902-m/C.A.ST.L.E./pull/10) | `cursor/castle-windows-installer-updates-fbd8` | Windows NSIS + auto-update + GHA |
+| 9 | [#12](https://github.com/al902-m/C.A.ST.L.E./pull/12) | `cursor/castle-phase10-audio-dc5d` | Welcome voice + UI cues (stacks on #10) |
+| 10 | [#13](https://github.com/al902-m/C.A.ST.L.E./pull/13) | `cursor/castle-phase11-social-threat-e4cd` | SOC / AWARE / THREAT + desktop pack harden (stacks on #12) |
 
-After each merge, rebase or retarget the next PR onto updated `main` if GitHub reports conflicts. Do **not** merge Phase 8 before Phase 7.
+After each merge, rebase or retarget the next PR onto updated `main` if GitHub reports conflicts. Do **not** merge Phase 8 before Phase 7. Merge **#10 → #12 → #13** in that order after #9.
 
 ## Desktop app (Windows only)
 
-One Electron app titled **C.A.S.T.L.E.** — the NSIS installer **bundles** the FastAPI API (embeddable Python) and a static UI. **No Node.js, no Python, and no git clone** for end users.
+End-user path is **Windows only**: **Download → Install → Launch**. One Electron app titled **C.A.S.T.L.E.** — the NSIS installer **bundles** the FastAPI API (embeddable Python) and a static UI. **No Node.js, no Python, and no git clone** for end users. No macOS/Linux installer or auto-update path.
 
 ### Install (3 steps)
 
 1. **Download** `CASTLE-Setup-*-x64.exe` from the latest [GitHub Release](https://github.com/al902-m/C.A.ST.L.E./releases).
 2. **Install** — run the installer → Next / Next / Finish (desktop + Start Menu shortcuts).
-3. **Launch** — double-click **C.A.S.T.L.E.** On first run, enter API keys (or skip for stub mode). Keys are saved only to `%APPDATA%\C.A.S.T.L.E.\.env` (never inside the `.exe`, never committed).
+3. **Launch** — double-click **C.A.S.T.L.E.** On first run, enter API keys (or continue without keys for delayed / stub data). Keys are saved only to `%APPDATA%\C.A.S.T.L.E.\.env` (never inside the `.exe`, never committed).
 
 That’s it. Close the window to keep the tray; tray **Quit C.A.S.T.L.E.** stops local API + UI.
 
-**Audio (Phase 10):** on cold start you’ll hear a short female “Welcome to Castle.” (once). Bottom-bar **AUDIO** controls mute / welcome / alerts / volume / optional WL ticks. Prefs live in `%APPDATA%\C.A.S.T.L.E.\audio-prefs.json` and survive updates (same as `.env`).
+**Audio (Phase 10 / #12):** cold start plays a short “Welcome to Castle.” (once). Bottom-bar **AUDIO** controls master mute, welcome, alerts, volume, and optional WL ticks. Prefs live in `%APPDATA%\C.A.S.T.L.E.\audio-prefs.json` and survive NSIS updates (same as `.env`).
 
-**Social / threat (Phase 11):** `SOC` `AWARE` `THREAT`/`ASM` — public headline proxies + awareness heat + context pressure/disruption heuristics. Free/open sources only (Finnhub + public RSS + existing HAZ/AIS/RISK). No X API / no paid social. Cache-first, debounced, virtualized lists.
+**Social / threat (Phase 11 / #13):** `SOC` `AWARE` `THREAT`/`ASM` — public headline proxies + awareness heat + context pressure/disruption heuristics. Free/open sources only (Finnhub + public RSS + existing HAZ/AIS/RISK). No X API / no paid social. Cache-first, debounced, virtualized lists.
 
-**Pack harden (release):** asar + Electron fuses, DevTools off in packaged builds, no browser source maps, main-process minify. Raises the bar against easy source exposure — **not** military-grade.
+**Pack harden (release / #10+#13):** `asar` + `compression: maximum` + Electron fuses; DevTools off when packaged (override `CASTLE_DEVTOOLS=1`); F12 / Ctrl+Shift+I|J|C|U blocked; Inspect context menu suppressed; no browser source maps; strip maps/TS from pack; terser minify main-process JS on `dist:win`. Raises the bar against easy source exposure — **not** military-grade.
 
 ### Publish an update
 
@@ -153,6 +153,9 @@ Acceptance endpoints (plan Appendix B + Phase 5–6):
 | GET | `/v1/screener?sector=&min_market_cap=&max_pe=` |
 | GET | `/v1/compare/{ticker}` |
 | GET | `/v1/risk?categories=NATURAL,GEOPOLITICAL,MARITIME,WEATHER` |
+| GET | `/v1/social?ticker=` |
+| GET | `/v1/aware?ticker=` |
+| GET | `/v1/threat?context=equity&ticker=` |
 | WS | `/v1/stream/quotes?tickers=AAPL` |
 
 Missing API keys → honest `meta.mode: "STUB"` / `provider-status` entries; endpoints do not crash.
@@ -174,7 +177,7 @@ Signup links: project **castle-api-keys** sheet.
 | --- | --- |
 | `ALPACA_API_KEY` / `ALPACA_API_SECRET` | Quotes, bars, stream primary |
 | `FMP_API_KEY` | Fundamentals + EQS screener + COMP peers (250/day) |
-| `FINNHUB_API_KEY` | News + quote fallback |
+| `FINNHUB_API_KEY` | News + quote fallback + SOC headline vector |
 | `FRED_API_KEY` | Macro series / yield curve |
 | `SEC_USER_AGENT` | EDGAR fair-access (name + email; not secret) |
 | `TWELVEDATA_API_KEY` | Optional bars fallback |
@@ -186,7 +189,7 @@ Signup links: project **castle-api-keys** sheet.
 ## Shell / CMD
 
 - `/` or `⌘/Ctrl+K` opens the command palette (`cmdk`)
-- Mnemonics: `AAPL GP`, `MSFT DES`, `WL`, `MACRO CPIAUCSL`, `NEWS`, `HAZ`, `WX`, `AIS`, `AIR`, `CRYPTO`, `EQS`, `AAPL COMP`, `PORT`, `GEO`, `CONFLICT`, `RISK`, `OVERLAP`
+- Mnemonics: `AAPL GP`, `MSFT DES`, `WL`, `MACRO CPIAUCSL`, `NEWS`, `HAZ`, `WX`, `AIS`, `AIR`, `CRYPTO`, `EQS`, `AAPL COMP`, `PORT`, `GEO`, `CONFLICT`, `RISK`, `OVERLAP`, `AAPL SOC`, `AWARE`, `THREAT`, `ASM`
 - Multi-pane layout via **dockview** (persisted in `localStorage`)
 - Status strip: WS health, cache honesty, provider badges
 - Panels call FastAPI only (PORT notepad is browser `localStorage`)
@@ -209,6 +212,9 @@ Signup links: project **castle-api-keys** sheet.
 | PORT | localStorage notepad | — (not OMS) |
 | GEO / CONFLICT | Finnhub keyword-filtered headlines + place hints | open-source / delayed badge |
 | RISK / OVERLAP | Normalized HAZ+WX+AIS+GEO multi-category map | category toggles + stacked overlap badges |
+| SOC | Finnhub company news + public RSS proxies | UNAVAILABLE for X / Reddit (no paid social) |
+| AWARE | News/RSS burst + RISK + HAZ + AIS heat | cache-first score 0–100 |
+| THREAT / ASM | Weighted open-data pressure / disruption heuristics | methodology drawer + disclaimer |
 
 OpenBB is listed as optional in `apps/api/requirements.txt`; Phase 2 ships thin adapters first.
 

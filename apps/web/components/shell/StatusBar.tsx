@@ -104,7 +104,7 @@ export function TopStrip() {
         <span className="tracking-[0.22em] text-[var(--accent-amber)] font-semibold shrink-0">
           C.A.S.T.L.E.
         </span>
-        <span className="text-[var(--text-muted)] shrink-0">PHASE 8</span>
+        <span className="text-[var(--text-muted)] shrink-0">PHASE 11</span>
         <span className="text-[var(--accent-amber)] tracking-wider truncate" title="Active ticker">
           {activeTicker}
         </span>
@@ -126,6 +126,9 @@ export function TopStrip() {
             "PORT",
             "GEO",
             "RISK",
+            "SOC",
+            "AWARE",
+            "THREAT",
           ].map((m) => (
             <span key={m} className="px-1">
               {m}
@@ -188,41 +191,41 @@ function AudioSettingsStrip() {
             color: "var(--text-primary)",
           }}
         >
-          <div className="text-[var(--accent-amber)] tracking-wider mb-2">AUDIO · userData</div>
-          <label className="flex items-center gap-2 py-0.5 cursor-pointer">
+          <div className="text-[var(--accent-amber)] tracking-[0.14em] mb-2">AUDIO · PREFS</div>
+          <label className="flex items-center gap-2 py-0.5 cursor-pointer tracking-wide">
             <input
               type="checkbox"
               checked={prefs.masterMute}
               onChange={(e) => void patch({ masterMute: e.target.checked })}
             />
-            Master mute
+            MASTER MUTE
           </label>
-          <label className="flex items-center gap-2 py-0.5 cursor-pointer">
+          <label className="flex items-center gap-2 py-0.5 cursor-pointer tracking-wide">
             <input
               type="checkbox"
               checked={prefs.welcomeEnabled}
               onChange={(e) => void patch({ welcomeEnabled: e.target.checked })}
             />
-            Welcome voice
+            WELCOME
           </label>
-          <label className="flex items-center gap-2 py-0.5 cursor-pointer">
+          <label className="flex items-center gap-2 py-0.5 cursor-pointer tracking-wide">
             <input
               type="checkbox"
               checked={prefs.alertsEnabled}
               onChange={(e) => void patch({ alertsEnabled: e.target.checked })}
             />
-            Alert sounds
+            ALERTS
           </label>
-          <label className="flex items-center gap-2 py-0.5 cursor-pointer">
+          <label className="flex items-center gap-2 py-0.5 cursor-pointer tracking-wide">
             <input
               type="checkbox"
               checked={prefs.tickEnabled}
               onChange={(e) => void patch({ tickEnabled: e.target.checked })}
             />
-            WL ticks (opt-in)
+            WL TICK · OPT-IN
           </label>
-          <label className="flex items-center gap-2 py-1 cursor-pointer">
-            <span className="w-14 text-[var(--text-muted)]">Vol</span>
+          <label className="flex items-center gap-2 py-1 cursor-pointer tracking-wide">
+            <span className="w-14 text-[var(--text-muted)]">VOLUME</span>
             <input
               type="range"
               min={0}
@@ -235,10 +238,10 @@ function AudioSettingsStrip() {
           </label>
           <button
             type="button"
-            className="mt-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            className="mt-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] tracking-[0.14em]"
             onClick={() => setOpen(false)}
           >
-            Close
+            CLOSE
           </button>
         </div>
       )}
@@ -262,8 +265,8 @@ export function BottomStrip() {
         >
           / CMD
         </button>
-        <span className="truncate">
-          Personal · free-tier / delayed · API {API_URL.replace(/^https?:\/\//, "")}
+        <span className="truncate tracking-wide">
+          Personal desk · free-tier / delayed · API {API_URL.replace(/^https?:\/\//, "")}
         </span>
       </div>
       <div className="flex items-center gap-3 shrink-0">

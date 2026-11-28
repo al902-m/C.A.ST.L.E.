@@ -31,6 +31,7 @@ const {
   prodWebPreferences,
   hardenWindow,
   hardenApplicationMenu,
+  installDevToolsGuards,
 } = require("./security");
 
 const PRODUCT = "C.A.S.T.L.E.";
@@ -251,6 +252,7 @@ async function boot() {
   await app.whenReady();
   app.setName(PRODUCT);
   hardenApplicationMenu();
+  installDevToolsGuards();
 
   process.env.CASTLE_USER_DATA = app.getPath("userData");
   if (app.isPackaged) process.env.CASTLE_PACKAGED = "1";

@@ -111,10 +111,10 @@ export const MNEMONIC_LABELS: Record<Mnemonic, string> = {
   CONFLICT: "Conflict (GEO alias)",
   RISK: "Risk overlap map",
   OVERLAP: "Overlap map (RISK alias)",
-  SOC: "Social headlines / discussion proxies",
-  AWARE: "Awareness heat index",
-  THREAT: "Threat / pressure assessment",
-  ASM: "Assessment (THREAT alias)",
+  SOC: "Public headline proxies (research desk)",
+  AWARE: "Open-vector awareness heat (0–100)",
+  THREAT: "Context pressure / disruption assessment",
+  ASM: "Assessment alias → THREAT",
 };
 
 /** Phase 1–4 equity/core modules (unchanged behaviour). */

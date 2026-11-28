@@ -234,7 +234,7 @@ export function ThreatPanel(props: Props) {
             style={{ borderColor: "var(--border-subtle)" }}
           >
             {data?.disclaimer ??
-              "Personal research desk heuristic — not advice, not a forecast."}
+              "Personal research desk heuristic — not advice, not a forecast, not an order ticket."}
           </div>
         </div>
       )}

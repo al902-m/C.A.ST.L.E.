@@ -53,5 +53,14 @@ curl -sS "${BASE}/v1/risk" | python3 -c 'import sys,json; d=json.load(sys.stdin)
 echo "== GET /v1/risk?categories=GEOPOLITICAL =="
 curl -sS "${BASE}/v1/risk?categories=GEOPOLITICAL" | python3 -c 'import sys,json; d=json.load(sys.stdin); print({"events":len(d.get("events")or[]),"meta":d.get("meta")})'
 
+echo "== GET /v1/social?ticker=AAPL =="
+curl -sS "${BASE}/v1/social?ticker=AAPL" | python3 -c 'import sys,json; d=json.load(sys.stdin); print({"items":len(d.get("items")or[]),"vectors":[(v.get("id"),v.get("mode"),v.get("available")) for v in (d.get("vectors")or[])],"meta":d.get("meta")})'
+
+echo "== GET /v1/aware?ticker=AAPL =="
+curl -sS "${BASE}/v1/aware?ticker=AAPL" | python3 -c 'import sys,json; d=json.load(sys.stdin); print({"score":d.get("score"),"heat":d.get("heat"),"meta":d.get("meta")})'
+
+echo "== GET /v1/threat?context=equity&ticker=AAPL =="
+curl -sS "${BASE}/v1/threat?context=equity&ticker=AAPL" | python3 -c 'import sys,json; d=json.load(sys.stdin); print({"metric":d.get("metric_kind"),"pct":d.get("metric_pct"),"conf":d.get("confidence_pct"),"meta":d.get("meta")})'
+
 echo "== cache hit recheck /v1/quotes/AAPL =="
 curl -sS "${BASE}/v1/quotes/AAPL" | python3 -c 'import sys,json; d=json.load(sys.stdin); print(d.get("meta"))'

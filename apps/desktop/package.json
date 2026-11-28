@@ -122,6 +122,7 @@
       }
     ],
     "asar": true,
+    "compression": "maximum",
     "asarUnpack": [
       "**/*.node"
     ]
