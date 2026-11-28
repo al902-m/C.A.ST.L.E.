@@ -2,6 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { API_URL, fetchProviderStatus, wsQuotesUrl } from "@/lib/api";
+import {
+  getAudioPrefs,
+  isCastleDesktop,
+  setAudioPrefs,
+  type AudioPrefs,
+} from "@/lib/desktopAudio";
 import { useShell } from "./ShellContext";
 import { clearLayout } from "@/components/dock/layoutPersistence";
 
@@ -140,6 +146,106 @@ export function TopStrip() {
   );
 }
 
+function AudioSettingsStrip() {
+  const desktop = isCastleDesktop();
+  const [open, setOpen] = useState(false);
+  const [prefs, setPrefs] = useState<AudioPrefs | null>(null);
+
+  useEffect(() => {
+    if (!desktop) return;
+    let cancelled = false;
+    void getAudioPrefs().then((p) => {
+      if (!cancelled) setPrefs(p);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [desktop]);
+
+  if (!desktop) return null;
+
+  const patch = async (next: Partial<AudioPrefs>) => {
+    const saved = await setAudioPrefs(next);
+    if (saved) setPrefs(saved);
+  };
+
+  return (
+    <div className="relative shrink-0">
+      <button
+        type="button"
+        className="text-[var(--text-muted)] hover:text-[var(--accent-amber)]"
+        onClick={() => setOpen((v) => !v)}
+        title="Audio settings (userData)"
+      >
+        {prefs?.masterMute ? "AUDIO·MUTE" : "AUDIO"}
+      </button>
+      {open && prefs && (
+        <div
+          className="absolute bottom-full right-0 mb-1 z-40 w-64 p-2 text-[10px] font-mono border shadow-lg"
+          style={{
+            background: "var(--bg-elevated)",
+            borderColor: "var(--border-subtle)",
+            color: "var(--text-primary)",
+          }}
+        >
+          <div className="text-[var(--accent-amber)] tracking-wider mb-2">AUDIO · userData</div>
+          <label className="flex items-center gap-2 py-0.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={prefs.masterMute}
+              onChange={(e) => void patch({ masterMute: e.target.checked })}
+            />
+            Master mute
+          </label>
+          <label className="flex items-center gap-2 py-0.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={prefs.welcomeEnabled}
+              onChange={(e) => void patch({ welcomeEnabled: e.target.checked })}
+            />
+            Welcome voice
+          </label>
+          <label className="flex items-center gap-2 py-0.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={prefs.alertsEnabled}
+              onChange={(e) => void patch({ alertsEnabled: e.target.checked })}
+            />
+            Alert sounds
+          </label>
+          <label className="flex items-center gap-2 py-0.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={prefs.tickEnabled}
+              onChange={(e) => void patch({ tickEnabled: e.target.checked })}
+            />
+            WL ticks (opt-in)
+          </label>
+          <label className="flex items-center gap-2 py-1 cursor-pointer">
+            <span className="w-14 text-[var(--text-muted)]">Vol</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={prefs.volume}
+              className="flex-1"
+              onChange={(e) => void patch({ volume: Number(e.target.value) })}
+            />
+            <span className="w-7 tabular text-right">{prefs.volume}</span>
+          </label>
+          <button
+            type="button"
+            className="mt-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            onClick={() => setOpen(false)}
+          >
+            Close
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function BottomStrip() {
   const { openCmd } = useShell();
 
@@ -160,17 +266,20 @@ export function BottomStrip() {
           Personal · free-tier / delayed · API {API_URL.replace(/^https?:\/\//, "")}
         </span>
       </div>
-      <button
-        type="button"
-        className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-        onClick={() => {
-          clearLayout();
-          window.location.reload();
-        }}
-        title="Reset dock layout"
-      >
-        RESET LAYOUT
-      </button>
+      <div className="flex items-center gap-3 shrink-0">
+        <AudioSettingsStrip />
+        <button
+          type="button"
+          className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+          onClick={() => {
+            clearLayout();
+            window.location.reload();
+          }}
+          title="Reset dock layout"
+        >
+          RESET LAYOUT
+        </button>
+      </div>
     </footer>
   );
 }

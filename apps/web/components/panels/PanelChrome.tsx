@@ -1,7 +1,8 @@
 "use client";
 
 import type { DataMode, ProviderMeta } from "@castle/shared";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { playDesktopCue } from "@/lib/desktopAudio";
 
 export function Skeleton({ rows = 6 }: { rows?: number }) {
   return (
@@ -48,6 +49,14 @@ export function PanelChrome({
   children: ReactNode;
   error?: string | null;
 }) {
+  const lastError = useRef<string | null>(null);
+  useEffect(() => {
+    if (error && error !== lastError.current) {
+      playDesktopCue("error");
+    }
+    lastError.current = error ?? null;
+  }, [error]);
+
   return (
     <div className="h-full flex flex-col overflow-hidden" style={{ background: "var(--bg-panel)" }}>
       <div

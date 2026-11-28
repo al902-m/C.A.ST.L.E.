@@ -2,7 +2,7 @@
 
 Personal financial workstation (Bloomberg-*style* interaction model — **not** Bloomberg-branded).
 
-**Phase:** 1–8 — MVP widgets, expansion modules, desk tools, desktop (Electron), and **risk overlays** (GEO / RISK).
+**Phase:** 1–8 + **10 audio** — MVP widgets, expansion modules, desk tools, desktop (Electron), risk overlays (GEO / RISK), sparse UI cues + welcome voice.
 
 ## Layout
 
@@ -38,6 +38,7 @@ Merge open PRs **bottom-up** onto `main` (each branch stacks on the previous pha
 | 6 | [#7](https://github.com/al902-m/C.A.ST.L.E./pull/7) | `cursor/castle-phase7-desktop-2ffc` | Electron desktop + sidecars |
 | 7 | [#8+](https://github.com/al902-m/C.A.ST.L.E./pulls) | `cursor/castle-phase8-risk-overlays-477c` | RISK / GEO / OVERLAP + §11 gap-fill |
 | 8 | *(installer PR)* | `cursor/castle-windows-installer-updates-fbd8` | Windows NSIS + auto-update + GHA |
+| 9 | *(Phase 10)* | `cursor/castle-phase10-audio-dc5d` | Welcome voice + UI cues (stacks on installer) |
 
 After each merge, rebase or retarget the next PR onto updated `main` if GitHub reports conflicts. Do **not** merge Phase 8 before Phase 7.
 
@@ -53,15 +54,17 @@ One Electron app titled **C.A.S.T.L.E.** — the NSIS installer **bundles** the 
 
 That’s it. Close the window to keep the tray; tray **Quit C.A.S.T.L.E.** stops local API + UI.
 
+**Audio (Phase 10):** on cold start you’ll hear a short female “Welcome to Castle.” (once). Bottom-bar **AUDIO** controls mute / welcome / alerts / volume / optional WL ticks. Prefs live in `%APPDATA%\C.A.S.T.L.E.\audio-prefs.json` and survive updates (same as `.env`).
+
 ### Publish an update
 
 ```powershell
 # Bump apps/desktop/package.json version, merge, then:
-git tag v0.9.1
-git push origin v0.9.1
+git tag v0.10.0
+git push origin v0.10.0
 ```
 
-GitHub Actions (`windows-latest`) packs sidecars, builds NSIS/portable, and attaches `CASTLE-Setup-*.exe` + `latest.yml` to the Release. Packaged apps auto-check that feed (`electron-updater`; channel `latest` or `CASTLE_UPDATE_CHANNEL=beta`). Update failures are non-fatal; installs apply on quit. UserData (`.env`, dock layouts, PORT) is preserved (`deleteAppDataOnUninstall: false`).
+GitHub Actions (`windows-latest`) packs sidecars, builds NSIS/portable, and attaches `CASTLE-Setup-*.exe` + `latest.yml` to the Release. Packaged apps auto-check that feed (`electron-updater`; channel `latest` or `CASTLE_UPDATE_CHANNEL=beta`). Update failures are non-fatal; installs apply on quit. UserData (`.env`, dock layouts, PORT, `audio-prefs.json`) is preserved (`deleteAppDataOnUninstall: false`). Update-ready plays a soft double-ding.
 
 Or: Actions → **Windows installer** → Run workflow → draft Release.
 

@@ -9,10 +9,11 @@ import {
   type RiskCategoryId,
   type RiskResponse,
 } from "@castle/shared";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RiskMap, categoryColor, categoryShort } from "@/components/maps/RiskMap";
 import { useShell } from "@/components/shell/ShellContext";
 import { fetchRisk } from "@/lib/api";
+import { isAlertSeverity, playDesktopCue } from "@/lib/desktopAudio";
 import { fmtTs } from "@/lib/format";
 import { ModeBadge, PanelChrome, Skeleton } from "./PanelChrome";
 
@@ -49,6 +50,7 @@ export function RiskPanel(props: Props) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const alertedRef = useRef(false);
 
   useEffect(() => {
     setActive(initial);
@@ -57,6 +59,7 @@ export function RiskPanel(props: Props) {
   // Fetch once per mode; category toggles filter client-side (snappy overlap UX)
   useEffect(() => {
     let cancelled = false;
+    alertedRef.current = false;
     (async () => {
       setLoading(true);
       setError(null);
@@ -67,6 +70,14 @@ export function RiskPanel(props: Props) {
         setData(d);
         setLastCacheHit(Boolean(d.meta.cached));
         setLastProvider(d.meta.provider);
+        // Sparse alert: high-severity event or true multi-category overlap
+        const hot =
+          d.events.some((ev) => isAlertSeverity(ev.severity)) ||
+          (mode === "overlap" && d.overlaps.some((c) => c.count >= 2 && c.categories.length >= 2));
+        if (hot && !alertedRef.current) {
+          alertedRef.current = true;
+          playDesktopCue("alert");
+        }
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : "RISK failed");
       } finally {
