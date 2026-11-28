@@ -1,12 +1,7 @@
-# Build Windows NSIS + portable installers on windows-latest and attach to a
-# GitHub Release (draft on workflow_dispatch / push tag). Linux agents cannot
-# reliably finalize NSIS (Wine); this workflow is the supported path.
+# Build Windows NSIS + portable installers on windows-latest with bundled
+# Python API + static UI. End users: Download → Install → Launch (no Node/Python).
 #
-# Triggers:
-#   - push tag v*          → publish Release assets for that version
-#   - workflow_dispatch    → draft Release (or artifact-only if no tag)
-#
-# Secrets: never baked into the installer. GH_TOKEN is Actions-provided for upload only.
+# Repo name ends with "." which Windows rejects as a folder name — clone into D:\castle.
 name: Windows installer
 
 on:
@@ -16,7 +11,11 @@ on:
   pull_request:
     paths:
       - "apps/desktop/**"
+      - "apps/web/**"
+      - "apps/api/**"
+      - "packages/shared/**"
       - ".github/workflows/windows-installer.yml"
+      - "scripts/pack-win-resources.ps1"
       - "scripts/dist-win.sh"
       - "package-lock.json"
   workflow_dispatch:
@@ -30,14 +29,13 @@ on:
           - latest
           - beta
       create_draft_release:
-        description: "Upload a draft GitHub Release (needs a v* tag on the ref, or uses run id)"
+        description: "Upload a draft GitHub Release when not on a v* tag"
         required: false
         default: true
         type: boolean
 
 permissions:
   contents: write
-  # pull_request runs only need artifact upload; release steps are tag/dispatch gated
 
 concurrency:
   group: windows-installer-${{ github.ref }}
@@ -47,30 +45,44 @@ jobs:
   build-windows:
     name: NSIS + portable (windows-latest)
     runs-on: windows-latest
-    timeout-minutes: 60
-    # Repo name ends with "." which Windows rejects as a folder — checkout into "castle".
+    timeout-minutes: 90
     defaults:
       run:
-        working-directory: castle
+        working-directory: D:/castle
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: "false"
-      # Unsigned personal build — skip winCodeSign edit
       ELECTRON_BUILDER_DISABLE_CODE_SIGNING: "true"
+      CASTLE_WS: D:/castle
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          path: castle
+      - name: Clone into D:\castle (avoid trailing-dot repo path)
+        working-directory: D:/
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          rm -rf /d/castle
+          mkdir -p /d/castle
+          # Prefer PR head SHA when present (Windows rejects repo names ending in ".")
+          SHA="${{ github.event.pull_request.head.sha || github.sha }}"
+          cd /d/castle
+          git init
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --depth 1 origin "${SHA}"
+          git checkout --force FETCH_HEAD
+          echo "Checked out $(git rev-parse --short HEAD) at D:/castle"
+          ls -la
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "20"
           cache: npm
-          cache-dependency-path: castle/package-lock.json
+          cache-dependency-path: D:/castle/package-lock.json
 
       - name: Install workspaces
+        shell: bash
         run: npm ci
 
       - name: Sync desktop version from tag (optional)
@@ -93,27 +105,39 @@ jobs:
           fi
           node -p "require('./apps/desktop/package.json').version"
 
+      - name: Pack bundled sidecars (static web + embeddable Python)
+        shell: pwsh
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\pack-win-resources.ps1
+
       - name: Build Windows installers (NSIS + portable)
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          # Prefer native windows-latest NSIS finalize (no Wine).
           npm run dist:win --workspace=@castle/desktop
           echo "=== dist listing ==="
           ls -la apps/desktop/dist || true
           find apps/desktop/dist -maxdepth 2 -type f \( -name '*.exe' -o -name '*.yml' -o -name '*.yaml' -o -name '*.blockmap' \) -print
+          # Sanity: installer should be large once sidecars are bundled
+          setup="$(ls apps/desktop/dist/CASTLE-Setup-*-x64.exe | head -1)"
+          size="$(stat -c%s "$setup" 2>/dev/null || wc -c < "$setup")"
+          echo "Setup size bytes: ${size}"
+          if [[ "${size}" -lt 50000000 ]]; then
+            echo "Setup exe looks too small (${size}) — sidecars may be missing" >&2
+            exit 1
+          fi
 
       - name: Upload installer artifacts
         uses: actions/upload-artifact@v4
         with:
           name: castle-windows-installers
           path: |
-            castle/apps/desktop/dist/CASTLE-Setup-*.exe
-            castle/apps/desktop/dist/CASTLE-Portable-*.exe
-            castle/apps/desktop/dist/latest.yml
-            castle/apps/desktop/dist/*.blockmap
+            D:/castle/apps/desktop/dist/CASTLE-Setup-*.exe
+            D:/castle/apps/desktop/dist/CASTLE-Portable-*.exe
+            D:/castle/apps/desktop/dist/latest.yml
+            D:/castle/apps/desktop/dist/*.blockmap
           if-no-files-found: error
           retention-days: 30
 
@@ -131,7 +155,6 @@ jobs:
           if [[ "${CHANNEL}" == "beta" || "${VER}" == *-* ]]; then
             IS_PRERELEASE=true
           fi
-          # electron-builder already wrote latest.yml / blockmaps; attach all publishable files
           mapfile -t FILES < <(find apps/desktop/dist -maxdepth 1 -type f \( \
             -name 'CASTLE-Setup-*.exe' -o \
             -name 'CASTLE-Portable-*.exe' -o \
@@ -147,17 +170,17 @@ jobs:
           {
             echo "## C.A.S.T.L.E. Windows ${TAG}"
             echo ""
-            echo "**Install:** download \`CASTLE-Setup-*-x64.exe\` (NSIS), run it, create desktop shortcut."
+            echo "### Install (3 steps)"
+            echo "1. **Download** \`CASTLE-Setup-*-x64.exe\`"
+            echo "2. **Install** — Next / Next / Finish (desktop shortcut created)"
+            echo "3. **Launch** — double-click **C.A.S.T.L.E.**; enter API keys on first run (saved under \`%APPDATA%\\\\C.A.S.T.L.E.\\\\.env\`)"
             echo ""
-            echo "**Sidecars:** keep a local clone with Node 20+ and Python 3.11+. Point \`CASTLE_ROOT\` at the clone if needed. Put API keys in \`%APPDATA%\\\\C.A.S.T.L.E.\\\\.env\` (preferred) or repo-root \`.env\` — never commit secrets."
+            echo "No Node.js or Python install required. Auto-update channel: \`${CHANNEL}\`."
             echo ""
-            echo "**Auto-update:** packaged builds check this Release feed (\`electron-updater\`). Channel: \`${CHANNEL}\`. UserData (layouts / PORT / \`.env\`) is preserved across updates."
-            echo ""
-            echo "**Rollback:** install an older \`CASTLE-Setup-*.exe\` from a previous Release, or keep the previous installer. Uninstall does not delete AppData (\`deleteAppDataOnUninstall: false\`)."
+            echo "**Rollback:** install an older Setup from a previous Release. UserData is preserved."
           } > "${NOTES}"
           if gh release view "${TAG}" >/dev/null 2>&1; then
             gh release upload "${TAG}" "${FILES[@]}" --clobber
-            echo "Updated existing release ${TAG}"
           else
             EXTRA=()
             if [[ "${IS_PRERELEASE}" == "true" ]]; then
@@ -167,7 +190,6 @@ jobs:
               --title "C.A.S.T.L.E. ${TAG}" \
               --notes-file "${NOTES}" \
               "${EXTRA[@]}"
-            echo "Created release ${TAG}"
           fi
           echo "Release URL: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${TAG}"
 
@@ -187,9 +209,8 @@ jobs:
             -name '*.blockmap' \
           \) | sort)
           NOTES="$(mktemp)"
-          echo "Draft Windows installer build from \`${GITHUB_SHA:0:7}\` (workflow_dispatch)." > "${NOTES}"
-          echo "" >> "${NOTES}"
-          echo "Promote by tagging \`v${VER}\` and re-running, or edit this draft." >> "${NOTES}"
+          echo "Draft Windows installer from \`${GITHUB_SHA:0:7}\`." > "${NOTES}"
+          echo "Download → Install → Launch. Promote by tagging \`v${VER}\`." >> "${NOTES}"
           gh release create "${DRAFT_TAG}" "${FILES[@]}" \
             --draft \
             --title "C.A.S.T.L.E. v${VER} (draft ${GITHUB_RUN_ID})" \

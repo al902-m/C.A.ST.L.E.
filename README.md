@@ -43,80 +43,58 @@ After each merge, rebase or retarget the next PR onto updated `main` if GitHub r
 
 ## Desktop app (Windows only)
 
-Feels like one app: Electron window + tray titled **C.A.S.T.L.E.** starts local FastAPI and Next.js as child processes and loads `http://127.0.0.1:3000` (API at `http://127.0.0.1:8000`).
+One Electron app titled **C.A.S.T.L.E.** — the NSIS installer **bundles** the FastAPI API (embeddable Python) and a static UI. **No Node.js, no Python, and no git clone** for end users.
 
-### Prerequisites
+### Install (3 steps)
 
-- **Windows 10/11 x64**
-- **Node.js 20+** and **npm**
-- **Python 3.11+** (API sidecar / venv)
-- Secrets in `%APPDATA%\C.A.S.T.L.E.\.env` (preferred — survives installers/updates) **or** repo-root `.env` from `.env.example` (**never commit `.env`**)
+1. **Download** `CASTLE-Setup-*-x64.exe` from the latest [GitHub Release](https://github.com/al902-m/C.A.ST.L.E./releases).
+2. **Install** — run the installer → Next / Next / Finish (desktop + Start Menu shortcuts).
+3. **Launch** — double-click **C.A.S.T.L.E.** On first run, enter API keys (or skip for stub mode). Keys are saved only to `%APPDATA%\C.A.S.T.L.E.\.env` (never inside the `.exe`, never committed).
 
-### How Al installs (end-user `.exe`)
+That’s it. Close the window to keep the tray; tray **Quit C.A.S.T.L.E.** stops local API + UI.
 
-1. Open the latest GitHub **Release** and download **`CASTLE-Setup-*-x64.exe`** (NSIS installer). Portable: `CASTLE-Portable-*-x64.exe`.
-2. Run the installer → optional install directory → desktop + Start Menu shortcuts named **C.A.S.T.L.E.**
-3. Keep a local clone of this repo (sidecars need it). If the app cannot find the monorepo, set user env `CASTLE_ROOT` to the clone path (or write that path into `%APPDATA%\C.A.S.T.L.E.\castle-root.txt`).
-4. Copy secrets once:
+### Publish an update
 
 ```powershell
-# Preferred (survives NSIS updates / reinstalls)
-New-Item -ItemType Directory -Force "$env:APPDATA\C.A.S.T.L.E." | Out-Null
-Copy-Item .env.example "$env:APPDATA\C.A.S.T.L.E.\.env"
-notepad "$env:APPDATA\C.A.S.T.L.E.\.env"
-```
-
-5. Launch from the desktop shortcut (or Start Menu). Close the window to keep the tray; tray **Quit C.A.S.T.L.E.** stops API + web sidecars.
-
-**Dev daily driver (no installer):**
-
-```powershell
-Copy-Item .env.example .env   # or use %APPDATA% path above
-npm install
-.\scripts\desktop.ps1
-# optional production UI: $env:CASTLE_DESKTOP_BUILD='1'; .\scripts\desktop.ps1
-```
-
-### How you publish an update (tag → Release assets)
-
-Packaged builds use **electron-updater** against **GitHub Releases** (`latest.yml`). Channels: `latest` (stable) or `beta` (prerelease / `CASTLE_UPDATE_CHANNEL=beta`).
-
-```powershell
-# 1. Bump apps/desktop/package.json version (e.g. 0.9.1) and merge to main
-# 2. Tag and push — Actions builds on windows-latest and attaches NSIS + latest.yml
+# Bump apps/desktop/package.json version, merge, then:
 git tag v0.9.1
 git push origin v0.9.1
 ```
 
-Or run workflow **Windows installer** (`workflow_dispatch`) for a **draft** Release without a tag.
+GitHub Actions (`windows-latest`) packs sidecars, builds NSIS/portable, and attaches `CASTLE-Setup-*.exe` + `latest.yml` to the Release. Packaged apps auto-check that feed (`electron-updater`; channel `latest` or `CASTLE_UPDATE_CHANNEL=beta`). Update failures are non-fatal; installs apply on quit. UserData (`.env`, dock layouts, PORT) is preserved (`deleteAppDataOnUninstall: false`).
 
-Installed apps check the feed a few seconds after boot. Update failures are **non-fatal** (current build keeps running). Downloaded updates install **on quit**; `.env`, dock layouts, and PORT notepad live under Electron **userData** and are **not** overwritten (`deleteAppDataOnUninstall: false`).
+Or: Actions → **Windows installer** → Run workflow → draft Release.
 
 ### Rollback
 
-- Install an older `CASTLE-Setup-*.exe` from a previous Release (same appId → userData kept).
-- Or keep the previous installer file and re-run it.
-- Uninstall from Windows Apps & features does **not** wipe `%APPDATA%\C.A.S.T.L.E.\` (secrets / layouts stay until you delete that folder yourself).
+Re-run an older `CASTLE-Setup-*.exe` from a previous Release. Uninstall does **not** delete `%APPDATA%\C.A.S.T.L.E.\`.
 
-### Build installers locally (Windows host)
+### Dev / contributors (optional)
 
 ```powershell
+Copy-Item .env.example .env
 npm install
-npm run dist:win --workspace=@castle/desktop
-# → apps/desktop/dist/CASTLE-Setup-*-x64.exe (+ portable, latest.yml, blockmaps)
+.\scripts\desktop.ps1
 ```
 
-**Supported CI path:** `.github/workflows/windows-installer.yml` on **`windows-latest`**. Linux Wine/NSIS finalize is unreliable — do not depend on it for Release assets; use the Actions artifacts instead.
+Local Windows pack (mirrors CI):
+
+```powershell
+powershell -File .\scripts\pack-win-resources.ps1
+npm run dist:win --workspace=@castle/desktop
+```
+
+Linux cannot finalize NSIS (Wine `c0000135`); use GHA artifacts.
 
 ### Desktop vs Docker Compose
 
 | Mode | When to use | How |
 | --- | --- | --- |
-| **Desktop (Electron, Windows)** | Daily personal workstation | NSIS shortcut or `scripts\desktop.cmd` |
+| **Desktop (Windows `.exe`)** | Daily personal workstation | Download → Install → Launch |
 | **Docker Compose** | Isolated containers / server-style bring-up | `docker compose up --build` |
-| **Dev scripts** | Iterate on API/web without Electron | `bash scripts/dev.sh` |
+| **Dev scripts** | Iterate on API/web without the installer | `bash scripts/dev.sh` / `scripts\desktop.ps1` |
 
-Desktop and Compose both point the UI at the local API (`NEXT_PUBLIC_API_URL=http://localhost:8000`). Do not weaken secrets handling — never commit `.env`, and use `scripts/check-secrets.sh` (SET/MISSING only).
+Never commit `.env`. Use `scripts/check-secrets.sh` (SET/MISSING only).
 
 ## Quick start (local, no Docker / no Electron)
 
@@ -180,7 +158,7 @@ bash scripts/check-secrets.sh          # prints SET/MISSING only (never values)
 bash scripts/sync-env-from-process.sh  # writes gitignored .env from process env
 ```
 
-`docker compose` also passes `ALPACA_*` / `FMP_*` / `FINNHUB_*` / `FRED_*` / `SEC_USER_AGENT` from the host process environment (no committed secrets required). Windows Desktop Electron inherits the same rules (loads `%APPDATA%\C.A.S.T.L.E.\.env` or repo `.env` into child processes only; never logs secret values; never packages secrets into NSIS).
+`docker compose` also passes `ALPACA_*` / `FMP_*` / `FINNHUB_*` / `FRED_*` / `SEC_USER_AGENT` from the host process environment (no committed secrets required). The Windows installer first-run wizard writes keys only to `%APPDATA%\C.A.S.T.L.E.\.env` (never logs values; never packages secrets into NSIS).
 
 Signup links: project **castle-api-keys** sheet.
 

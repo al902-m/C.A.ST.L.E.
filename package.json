@@ -15,6 +15,7 @@
     "desktop": "bash scripts/desktop.sh",
     "desktop:win": "npm run start --workspace=@castle/desktop",
     "dist:win": "bash scripts/dist-win.sh",
+    "pack:win-resources": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/pack-win-resources.ps1",
     "smoke": "bash scripts/smoke.sh",
     "check-secrets": "bash scripts/check-secrets.sh",
     "sync-env": "bash scripts/sync-env-from-process.sh"

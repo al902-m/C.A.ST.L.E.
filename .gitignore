@@ -27,6 +27,7 @@ dist/
 # Electron / desktop (Windows NSIS / portable only)
 apps/desktop/dist/
 apps/desktop/out/
+apps/desktop/resources-build/
 *.exe
 !scripts/*.exe
 *.blockmap
