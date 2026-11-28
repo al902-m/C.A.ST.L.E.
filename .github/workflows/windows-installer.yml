@@ -130,17 +130,17 @@ jobs:
             exit 1
           fi
           NOTES="$(mktemp)"
-          cat > "${NOTES}" <<EOF
-## C.A.S.T.L.E. Windows ${TAG}
-
-**Install:** download \`CASTLE-Setup-*-x64.exe\` (NSIS), run it, create desktop shortcut.
-
-**Sidecars:** keep a local clone with Node 20+ and Python 3.11+. Point \`CASTLE_ROOT\` at the clone if needed. Put API keys in \`%APPDATA%\\C.A.S.T.L.E.\\.env\` (preferred) or repo-root \`.env\` — **never** commit secrets.
-
-**Auto-update:** packaged builds check this Release feed (\`electron-updater\`). Channel: \`${CHANNEL}\`. UserData (layouts / PORT / \`.env\`) is preserved across updates.
-
-**Rollback:** install an older \`CASTLE-Setup-*.exe\` from a previous Release, or keep the previous installer. Uninstall does **not** delete AppData (\`deleteAppDataOnUninstall: false\`).
-EOF
+          {
+            echo "## C.A.S.T.L.E. Windows ${TAG}"
+            echo ""
+            echo "**Install:** download \`CASTLE-Setup-*-x64.exe\` (NSIS), run it, create desktop shortcut."
+            echo ""
+            echo "**Sidecars:** keep a local clone with Node 20+ and Python 3.11+. Point \`CASTLE_ROOT\` at the clone if needed. Put API keys in \`%APPDATA%\\\\C.A.S.T.L.E.\\\\.env\` (preferred) or repo-root \`.env\` — never commit secrets."
+            echo ""
+            echo "**Auto-update:** packaged builds check this Release feed (\`electron-updater\`). Channel: \`${CHANNEL}\`. UserData (layouts / PORT / \`.env\`) is preserved across updates."
+            echo ""
+            echo "**Rollback:** install an older \`CASTLE-Setup-*.exe\` from a previous Release, or keep the previous installer. Uninstall does not delete AppData (\`deleteAppDataOnUninstall: false\`)."
+          } > "${NOTES}"
           if gh release view "${TAG}" >/dev/null 2>&1; then
             gh release upload "${TAG}" "${FILES[@]}" --clobber
             echo "Updated existing release ${TAG}"
