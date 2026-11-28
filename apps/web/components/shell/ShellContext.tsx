@@ -48,7 +48,75 @@ const PANEL_IDS: Record<Exclude<Mnemonic, "CMD">, string> = {
   FA: "fa",
   MACRO: "macro",
   NEWS: "news",
+  HAZ: "haz",
+  WX: "wx",
+  AIS: "ais",
+  AIR: "air",
+  CRYPTO: "crypto",
 };
+
+const EXPANSION = new Set<Mnemonic>(["HAZ", "WX", "AIS", "AIR", "CRYPTO"]);
+
+function panelTitle(mnemonic: Mnemonic, ticker: string | null, args?: string[]): string {
+  switch (mnemonic) {
+    case "WL":
+      return "WL";
+    case "MACRO":
+      return `MACRO · ${args?.[0] || "CPIAUCSL"}`;
+    case "NEWS":
+      return ticker ? `NEWS · ${ticker}` : "NEWS";
+    case "HAZ":
+      return "HAZ";
+    case "WX":
+      return args?.[0] ? `WX · ${args[0]}` : "WX";
+    case "AIS":
+      return "AIS";
+    case "AIR":
+      return args?.[0]?.toUpperCase() === "ALL" ? "AIR · ALL" : "AIR · CARGO";
+    case "CRYPTO":
+      return args?.[0] ? `CRYPTO · ${args[0]}` : "CRYPTO";
+    case "CMD":
+      return "CMD";
+    default:
+      return ticker ? `${mnemonic} · ${ticker}` : mnemonic;
+  }
+}
+
+function panelParams(
+  mnemonic: Mnemonic,
+  resolvedTicker: string,
+  args?: string[],
+  macroSeries?: string,
+): Record<string, unknown> {
+  if (mnemonic === "MACRO") {
+    return { ticker: resolvedTicker, seriesId: args?.[0] || macroSeries || "CPIAUCSL" };
+  }
+  if (mnemonic === "WX") {
+    // WX [lat] [lon] or WX lat,lon
+    if (args?.[0]?.includes(",")) {
+      const [la, lo] = args[0].split(",").map(Number);
+      return { lat: la, lon: lo };
+    }
+    if (args && args.length >= 2) {
+      return { lat: Number(args[0]), lon: Number(args[1]) };
+    }
+    return {};
+  }
+  if (mnemonic === "AIS") {
+    return { bbox: args?.[0] };
+  }
+  if (mnemonic === "AIR") {
+    const all = args?.[0]?.toUpperCase() === "ALL";
+    return {
+      cargo: !all,
+      bbox: all ? "ALL" : args?.[0],
+    };
+  }
+  if (mnemonic === "CRYPTO") {
+    return { ids: args?.[0] };
+  }
+  return { ticker: resolvedTicker };
+}
 
 export function ShellProvider({ children }: { children: ReactNode }) {
   const [activeTicker, setActiveTickerState] = useState("AAPL");
@@ -79,18 +147,15 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     saveWatchlist(next);
   }, []);
 
-  const addToWatchlist = useCallback(
-    (ticker: string) => {
-      const t = ticker.toUpperCase();
-      setWatchlistState((prev) => {
-        if (prev.includes(t)) return prev;
-        const next = [...prev, t];
-        saveWatchlist(next);
-        return next;
-      });
-    },
-    [],
-  );
+  const addToWatchlist = useCallback((ticker: string) => {
+    const t = ticker.toUpperCase();
+    setWatchlistState((prev) => {
+      if (prev.includes(t)) return prev;
+      const next = [...prev, t];
+      saveWatchlist(next);
+      return next;
+    });
+  }, []);
 
   const openCmd = useCallback(() => setCmdOpen(true), []);
 
@@ -100,7 +165,8 @@ export function ShellProvider({ children }: { children: ReactNode }) {
         setCmdOpen(true);
         return;
       }
-      if (ticker) {
+      // Expansion modules do not mutate active equity ticker
+      if (ticker && !EXPANSION.has(mnemonic)) {
         setActiveTickerState(ticker.toUpperCase());
         addToWatchlist(ticker);
       }
@@ -113,53 +179,26 @@ export function ShellProvider({ children }: { children: ReactNode }) {
 
       const id = PANEL_IDS[mnemonic];
       const resolvedTicker = (ticker || activeTicker).toUpperCase();
+      const title = panelTitle(mnemonic, ticker || null, args);
+      const params = panelParams(mnemonic, resolvedTicker, args, macroSeries);
       let panel = api.getPanel(id);
 
       if (!panel) {
-        const title =
-          mnemonic === "WL"
-            ? "WL"
-            : mnemonic === "MACRO"
-              ? `MACRO · ${args?.[0] || macroSeries}`
-              : mnemonic === "NEWS"
-                ? ticker
-                  ? `NEWS · ${resolvedTicker}`
-                  : "NEWS"
-                : `${mnemonic} · ${resolvedTicker}`;
-
         const reference =
-          api.getPanel("gp") ||
-          api.getPanel("wl") ||
-          api.panels[0];
+          api.getPanel("gp") || api.getPanel("wl") || api.panels[0];
 
         panel = api.addPanel({
           id,
           component: id,
           title,
-          params: {
-            ticker: resolvedTicker,
-            seriesId: args?.[0] || macroSeries,
-          },
+          params,
           position: reference
             ? { referencePanel: reference.id, direction: "within" }
             : undefined,
         });
       } else {
-        const title =
-          mnemonic === "WL"
-            ? "WL"
-            : mnemonic === "MACRO"
-              ? `MACRO · ${args?.[0] || macroSeries}`
-              : mnemonic === "NEWS"
-                ? ticker
-                  ? `NEWS · ${resolvedTicker}`
-                  : "NEWS"
-                : `${mnemonic} · ${resolvedTicker}`;
         panel.api.setTitle(title);
-        panel.api.updateParameters({
-          ticker: resolvedTicker,
-          seriesId: args?.[0] || macroSeries,
-        });
+        panel.api.updateParameters(params);
         panel.api.setActive();
       }
     },

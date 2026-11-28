@@ -26,5 +26,20 @@ curl -sS "${BASE}/v1/macro/yield-curve" | python3 -m json.tool
 echo "== GET /v1/provider-status =="
 curl -sS "${BASE}/v1/provider-status" | python3 -m json.tool
 
+echo "== GET /v1/hazards =="
+curl -sS "${BASE}/v1/hazards" | python3 -c 'import sys,json; d=json.load(sys.stdin); print({"events":len(d.get("events")or[]),"meta":d.get("meta")})'
+
+echo "== GET /v1/weather =="
+curl -sS "${BASE}/v1/weather" | python3 -c 'import sys,json; d=json.load(sys.stdin); print({"temp":(d.get("current")or{}).get("temperature_c"),"meta":d.get("meta")})'
+
+echo "== GET /v1/ais =="
+curl -sS "${BASE}/v1/ais" | python3 -c 'import sys,json; d=json.load(sys.stdin); print({"vessels":len(d.get("vessels")or[]),"meta":d.get("meta")})'
+
+echo "== GET /v1/air =="
+curl -sS "${BASE}/v1/air" | python3 -c 'import sys,json; d=json.load(sys.stdin); print({"aircraft":len(d.get("aircraft")or[]),"meta":d.get("meta")})'
+
+echo "== GET /v1/crypto =="
+curl -sS "${BASE}/v1/crypto" | python3 -c 'import sys,json; d=json.load(sys.stdin); print({"quotes":len(d.get("quotes")or[]),"meta":d.get("meta")})'
+
 echo "== cache hit recheck /v1/quotes/AAPL =="
 curl -sS "${BASE}/v1/quotes/AAPL" | python3 -c 'import sys,json; d=json.load(sys.stdin); print(d.get("meta"))'

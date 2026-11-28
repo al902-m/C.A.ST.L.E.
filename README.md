@@ -2,7 +2,7 @@
 
 Personal financial workstation (Bloomberg-*style* interaction model — **not** Bloomberg-branded).
 
-**Phase:** 1–4 MVP widgets (WL / GP / FA·DES / MACRO / NEWS) on OLED dockview + cmdk shell.
+**Phase:** 1–5 — MVP widgets (WL / GP / FA·DES / MACRO / NEWS) plus expansion modules (HAZ / WX / AIS / AIR / CRYPTO).
 
 ## Layout
 
@@ -56,6 +56,11 @@ Acceptance endpoints (plan Appendix B):
 | GET | `/v1/macro/series/{series_id}` |
 | GET | `/v1/macro/yield-curve` |
 | GET | `/v1/provider-status` |
+| GET | `/v1/hazards` |
+| GET | `/v1/weather?lat=&lon=` |
+| GET | `/v1/ais?bbox=minLat,minLon,maxLat,maxLon` |
+| GET | `/v1/air?cargo=true` |
+| GET | `/v1/crypto?ids=bitcoin,ethereum` |
 | WS | `/v1/stream/quotes?tickers=AAPL` |
 
 Missing API keys → honest `meta.mode: "STUB"` / `provider-status` entries; endpoints do not crash.
@@ -82,16 +87,17 @@ Signup links: project **castle-api-keys** sheet.
 | `SEC_USER_AGENT` | EDGAR fair-access (name + email; not secret) |
 | `TWELVEDATA_API_KEY` | Optional bars fallback |
 | `OPENFIGI_API_KEY` | Optional FIGI mapping |
+| `AISSTREAM_API_KEY` | Optional AIS primary (else Open Waters keyless) |
 
-**Never commit secrets.** Phase 3 requires the six keys SET and `/v1/provider-status` not all stub.
+**Never commit secrets.** Report SET/MISSING only (`scripts/check-secrets.sh`). Phase 3 requires the six MVP keys SET and `/v1/provider-status` not all stub.
 
 ## Phase 3 shell
 
 - `/` or `⌘/Ctrl+K` opens the command palette (`cmdk`)
-- Mnemonics: `AAPL GP`, `MSFT DES`, `WL`, `MACRO CPIAUCSL`, `NEWS`, …
+- Mnemonics: `AAPL GP`, `MSFT DES`, `WL`, `MACRO CPIAUCSL`, `NEWS`, `HAZ`, `WX`, `AIS`, `AIR`, `CRYPTO`
 - Multi-pane layout via **dockview** (persisted in `localStorage`)
 - Status strip: WS health, cache honesty, provider badges
-- Panels call FastAPI only (stub viz OK; full chart polish is Phase 4)
+- Panels call FastAPI only
 
 ## Providers
 
@@ -101,6 +107,11 @@ Signup links: project **castle-api-keys** sheet.
 | Fundamentals | FMP | SEC EDGAR → stub |
 | News | Finnhub | empty/stub |
 | Macro | FRED | Bank of Canada Valet (CAD) → stub |
+| HAZ | USGS + NASA EONET + GDACS | — (all keyless) |
+| WX | Open-Meteo | NWS / ECCC alerts |
+| AIS | aisstream (if key SET) | Open Waters (keyless) |
+| AIR | OpenSky + cargo callsign filter | airplanes.live / adsb.lol |
+| CRYPTO | CoinGecko spot | — (not Hyperliquid/Bloomberg) |
 
 OpenBB is listed as optional in `apps/api/requirements.txt`; Phase 2 ships thin adapters first.
 
