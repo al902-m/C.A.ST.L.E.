@@ -1,13 +1,35 @@
 "use strict";
 
 /**
- * C.A.S.T.L.E. Electron shell — window + tray titled "C.A.S.T.L.E."
- * Loads the local Next.js UI; FastAPI runs as a sibling child process.
+ * C.A.S.T.L.E. Electron shell — Windows desktop workstation.
+ * Packaged install: bundled Python API + static UI; first-run key wizard → userData.
+ * Installer / auto-update path is Windows-only (NSIS + GitHub Releases).
  */
 
-const { app, BrowserWindow, Tray, Menu, nativeImage, shell } = require("electron");
+const {
+  app,
+  BrowserWindow,
+  Tray,
+  Menu,
+  nativeImage,
+  shell,
+  ipcMain,
+} = require("electron");
 const path = require("path");
-const { startSidecars, stopSidecars, WEB_BASE, API_BASE } = require("./sidecar");
+const {
+  startSidecars,
+  stopSidecars,
+  WEB_BASE,
+  API_BASE,
+  writeUserEnv,
+  userEnvExists,
+} = require("./sidecar");
+const { setupAutoUpdater } = require("./updater");
+const { createAudioMixer } = require("./audio");
+const {
+  hardenedWebPreferences,
+  installDevToolsGuards,
+} = require("./harden");
 
 const PRODUCT = "C.A.S.T.L.E.";
 
@@ -16,6 +38,12 @@ let mainWindow = null;
 /** @type {Tray | null} */
 let tray = null;
 let quitting = false;
+/** @type {{ enabled: boolean, check?: () => void, quitAndInstall?: Function } | null} */
+let updaterHandle = null;
+/** @type {ReturnType<typeof createAudioMixer> | null} */
+let audioMixer = null;
+/** @type {(value?: unknown) => void} */
+let resolveFirstRun = () => {};
 
 function iconPath() {
   return path.join(__dirname, "assets", "icon.png");
@@ -32,12 +60,11 @@ function createWindow(webUrl) {
     backgroundColor: "#0A0A0C",
     icon,
     autoHideMenuBar: true,
-    webPreferences: {
+    webPreferences: hardenedWebPreferences({
       preload: path.join(__dirname, "preload.js"),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-    },
+      partition: "persist:castle",
+      additionalArguments: [`--castle-user-data=${app.getPath("userData")}`],
+    }),
   });
 
   mainWindow.setTitle(PRODUCT);
@@ -54,8 +81,7 @@ function createWindow(webUrl) {
   });
 
   mainWindow.on("close", (event) => {
-    if (!quitting && process.platform !== "darwin") {
-      // Keep workstation alive in tray on Windows/Linux
+    if (!quitting) {
       event.preventDefault();
       mainWindow?.hide();
     }
@@ -66,15 +92,36 @@ function createWindow(webUrl) {
   });
 }
 
-function createTray() {
+function createFirstRunWindow() {
+  const icon = nativeImage.createFromPath(iconPath());
+  const win = new BrowserWindow({
+    width: 720,
+    height: 820,
+    resizable: true,
+    title: `${PRODUCT} — Setup`,
+    backgroundColor: "#0A0A0C",
+    icon,
+    autoHideMenuBar: true,
+    webPreferences: hardenedWebPreferences({
+      preload: path.join(__dirname, "preload.js"),
+      additionalArguments: [`--castle-user-data=${app.getPath("userData")}`],
+    }),
+  });
+  win.setTitle(`${PRODUCT} — Setup`);
+  win.loadFile(path.join(__dirname, "first-run.html"));
+  return win;
+}
+
+function createTray(webUrl) {
   const icon = nativeImage.createFromPath(iconPath());
   tray = new Tray(icon.isEmpty() ? nativeImage.createEmpty() : icon);
   tray.setToolTip(PRODUCT);
-  const menu = Menu.buildFromTemplate([
+  /** @type {Electron.MenuItemConstructorOptions[]} */
+  const items = [
     {
       label: `Open ${PRODUCT}`,
       click: () => {
-        if (!mainWindow) createWindow(WEB_BASE);
+        if (!mainWindow) createWindow(webUrl);
         else {
           mainWindow.show();
           mainWindow.focus();
@@ -85,6 +132,14 @@ function createTray() {
       label: "API docs",
       click: () => shell.openExternal(`${API_BASE}/docs`),
     },
+  ];
+  if (updaterHandle?.enabled && updaterHandle.check) {
+    items.push({
+      label: "Check for updates",
+      click: () => updaterHandle?.check?.(),
+    });
+  }
+  items.push(
     { type: "separator" },
     {
       label: `Quit ${PRODUCT}`,
@@ -93,16 +148,41 @@ function createTray() {
         app.quit();
       },
     },
-  ]);
-  tray.setContextMenu(menu);
+  );
+  tray.setContextMenu(Menu.buildFromTemplate(items));
   tray.on("double-click", () => {
     mainWindow?.show();
     mainWindow?.focus();
   });
 }
 
+function registerIpc() {
+  ipcMain.handle("castle:save-first-run-env", async (_event, keys) => {
+    try {
+      const dest = writeUserEnv(app.getPath("userData"), keys || {});
+      resolveFirstRun(dest);
+      return { ok: true, path: dest };
+    } catch (err) {
+      return { ok: false, error: err?.message || String(err) };
+    }
+  });
+  // Phase 10 — renderer sparse cues (affirm / tick / alert / error)
+  ipcMain.handle("castle:audio-play", async (_event, cue) => {
+    try {
+      return audioMixer?.play?.(cue) || { played: false, reason: "no-mixer" };
+    } catch (err) {
+      return { played: false, error: err?.message || String(err) };
+    }
+  });
+}
+
+function waitForFirstRun() {
+  return new Promise((resolve) => {
+    resolveFirstRun = resolve;
+  });
+}
+
 async function boot() {
-  // Single-instance lock — personal workstation, one shell
   const gotLock = app.requestSingleInstanceLock();
   if (!gotLock) {
     app.quit();
@@ -118,16 +198,49 @@ async function boot() {
 
   await app.whenReady();
   app.setName(PRODUCT);
+  // Packaged: DevTools off + block F12 / Inspect (CASTLE_DEVTOOLS=1 to override)
+  installDevToolsGuards();
 
-  console.log(`[desktop] ${PRODUCT} starting sidecars…`);
-  const { webUrl } = await startSidecars();
-  createTray();
+  process.env.CASTLE_USER_DATA = app.getPath("userData");
+  if (app.isPackaged) process.env.CASTLE_PACKAGED = "1";
+
+  // Phase 10 audio — stub mixer (welcome + sparse dings); no-op until assets land
+  audioMixer = createAudioMixer({ userDataPath: process.env.CASTLE_USER_DATA });
+  registerIpc();
+
+  console.log(`[desktop] ${PRODUCT}`);
+  console.log(`[desktop] userData=${process.env.CASTLE_USER_DATA}`);
+
+  // First run: collect keys into userData before sidecars start
+  if (app.isPackaged && !userEnvExists(process.env.CASTLE_USER_DATA)) {
+    const setup = createFirstRunWindow();
+    await waitForFirstRun();
+    if (!setup.isDestroyed()) setup.close();
+  } else if (!app.isPackaged && !userEnvExists(process.env.CASTLE_USER_DATA)) {
+    // Dev convenience: still prefer userData if present; else repo .env via sidecar
+    console.log("[desktop] unpackaged — using repo/.env if present (no wizard)");
+  }
+
+  console.log(`[desktop] starting sidecars…`);
+  const { webUrl } = await startSidecars({
+    userDataPath: process.env.CASTLE_USER_DATA,
+    isPackaged: app.isPackaged,
+  });
+
+  updaterHandle = setupAutoUpdater({
+    getMainWindow: () => mainWindow,
+    onUpdateDownloaded: () => audioMixer?.playUpdateReady?.(),
+  });
+
+  createTray(webUrl);
   createWindow(webUrl);
 
-  app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow(webUrl);
-    else mainWindow?.show();
-  });
+  // Phase 10: welcome voice after shell URL is up (silent until assets exist)
+  try {
+    audioMixer?.playWelcomeIfEnabled?.();
+  } catch {
+    /* never block boot */
+  }
 }
 
 app.on("before-quit", () => {
@@ -135,10 +248,7 @@ app.on("before-quit", () => {
   stopSidecars();
 });
 
-app.on("window-all-closed", () => {
-  // Persist via tray on Win/Linux; macOS stays until Quit
-  if (process.platform === "darwin") return;
-});
+app.on("window-all-closed", () => {});
 
 boot().catch((err) => {
   console.error("[desktop] failed to start:", err?.message || err);

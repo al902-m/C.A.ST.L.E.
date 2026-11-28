@@ -9,17 +9,20 @@ Personal financial workstation (Bloomberg-*style* interaction model — **not** 
 ```text
 apps/web/          Next.js App Router (Phase 3+ terminal shell)
 apps/api/          FastAPI + SQLite TTL cache + providers
-apps/desktop/      Electron shell — tray/window title C.A.S.T.L.E.
+apps/desktop/      Windows Electron shell — NSIS installer + auto-update
 packages/shared/   Shared mnemonics + API types
 data/cache/        SQLite DB (gitignored)
 docker-compose.yml web + api
 .env.example       All provider env vars (empty)
-scripts/desktop.*  One-app desktop launchers (Windows / Unix)
+scripts/desktop.*  Windows desktop launchers (+ optional Unix helper for API/web)
+.github/workflows/ windows-installer.yml (windows-latest NSIS)
 ```
 
 ## Why Electron (not Tauri)
 
 **Electron** wraps the existing Node/Next UI and spawns the Python FastAPI sidecar with ordinary `child_process` — no Rust toolchain on Al’s Windows box, and secrets stay in process env / gitignored `.env` the same way as Compose. Tauri would be leaner long-term but adds Rust + sidecar packaging overhead for little gain on a personal workstation that already depends on Node + Python.
+
+**Desktop target:** **Windows only** (NSIS `.exe` + portable). No macOS/Linux electron-builder targets or installer/updater path.
 
 ## Full-stack merge order
 
@@ -33,82 +36,67 @@ Merge open PRs **bottom-up** onto `main` (each branch stacks on the previous pha
 | 4 | [#5](https://github.com/al902-m/C.A.ST.L.E./pull/5) | `cursor/castle-phase5-modules-5d65` | HAZ / WX / AIS / AIR / CRYPTO |
 | 5 | [#6](https://github.com/al902-m/C.A.ST.L.E./pull/6) | `cursor/castle-phase6-desk-tools-b84b` | EQS / COMP / PORT desk tools |
 | 6 | [#7](https://github.com/al902-m/C.A.ST.L.E./pull/7) | `cursor/castle-phase7-desktop-2ffc` | Electron desktop + sidecars |
-| 7 | *(this PR)* | `cursor/castle-phase8-risk-overlays-477c` | RISK / GEO / OVERLAP + §11 gap-fill |
+| 7 | [#8+](https://github.com/al902-m/C.A.ST.L.E./pulls) | `cursor/castle-phase8-risk-overlays-477c` | RISK / GEO / OVERLAP + §11 gap-fill |
+| 8 | *(installer PR)* | `cursor/castle-windows-installer-updates-fbd8` | Windows NSIS + auto-update + GHA |
 
 After each merge, rebase or retarget the next PR onto updated `main` if GitHub reports conflicts. Do **not** merge Phase 8 before Phase 7.
 
-## Desktop app (recommended daily driver)
+## Desktop app (Windows only)
 
-Feels like one app: Electron window + tray titled **C.A.S.T.L.E.** starts local FastAPI and Next.js as child processes and loads `http://127.0.0.1:3000` (API at `http://127.0.0.1:8000`).
+One Electron app titled **C.A.S.T.L.E.** — the NSIS installer **bundles** the FastAPI API (embeddable Python) and a static UI. **No Node.js, no Python, and no git clone** for end users.
 
-### Prerequisites
+### Install (3 steps)
 
-- **Node.js 20+** and **npm**
-- **Python 3.11+** (API sidecar / venv)
-- Repo-root `.env` from `.env.example` (never commit `.env`)
+1. **Download** `CASTLE-Setup-*-x64.exe` from the latest [GitHub Release](https://github.com/al902-m/C.A.ST.L.E./releases).
+2. **Install** — run the installer → Next / Next / Finish (desktop + Start Menu shortcuts).
+3. **Launch** — double-click **C.A.S.T.L.E.** On first run, enter API keys (or skip for stub mode). Keys are saved only to `%APPDATA%\C.A.S.T.L.E.\.env` (never inside the `.exe`, never committed).
 
-### Windows (Al)
+That’s it. Close the window to keep the tray; tray **Quit C.A.S.T.L.E.** stops local API + UI.
 
-```bat
-copy .env.example .env
-REM edit .env with your keys — never commit it
-npm install
-scripts\desktop.cmd
+### Publish an update
+
+```powershell
+# Bump apps/desktop/package.json version, merge, then:
+git tag v0.9.1
+git push origin v0.9.1
 ```
 
-Or PowerShell:
+GitHub Actions (`windows-latest`) packs sidecars, builds NSIS/portable, and attaches `CASTLE-Setup-*.exe` + `latest.yml` to the Release. Packaged apps auto-check that feed (`electron-updater`; channel `latest` or `CASTLE_UPDATE_CHANNEL=beta`). Update failures are non-fatal; installs apply on quit. UserData (`.env`, dock layouts, PORT) is preserved (`deleteAppDataOnUninstall: false`).
+
+Or: Actions → **Windows installer** → Run workflow → draft Release.
+
+### Rollback
+
+Re-run an older `CASTLE-Setup-*.exe` from a previous Release. Uninstall does **not** delete `%APPDATA%\C.A.S.T.L.E.\`.
+
+### Dev / contributors (optional)
 
 ```powershell
 Copy-Item .env.example .env
-# edit .env
 npm install
 .\scripts\desktop.ps1
 ```
 
-Optional faster UI (production Next build before Electron):
+Local Windows pack (mirrors CI):
 
 ```powershell
-$env:CASTLE_DESKTOP_BUILD='1'
-.\scripts\desktop.ps1
-```
-
-Close the window to keep the app in the tray; use tray **Quit C.A.S.T.L.E.** to stop API + web sidecars.
-
-### Windows packaged build (electron-builder)
-
-**Preferred (on a Windows machine, after `npm install`):**
-
-```powershell
+powershell -File .\scripts\pack-win-resources.ps1
 npm run dist:win --workspace=@castle/desktop
 ```
 
-Artifacts land in `apps/desktop/dist/` (`CASTLE-Setup-*.exe` NSIS and/or portable). The Electron shell still starts local FastAPI + Next sidecars — keep Node 20+, Python 3.11+, and a gitignored `.env` at the repo root (never baked into the package).
+Release builds use basic anti-RE: **asar** pack, **no DevTools** in production, **no source maps**, minified UI + light-obfuscated Electron shell (`scripts/harden-desktop-release.mjs`). Override DevTools only with `CASTLE_DEVTOOLS=1` for local debugging of a packaged build.
 
-**Linux cross-build note:** `electron-builder --win` can produce `dist/win-unpacked/C.A.S.T.L.E.exe`, but finishing NSIS/portable stubs needs a working Wine/i386 toolchain. If NSIS finalize fails, zip `apps/desktop/dist/win-unpacked` and run `C.A.S.T.L.E.exe` from that folder on Windows, or use `scripts\desktop.cmd` as the daily driver.
-
-```powershell
-# daily driver (no installer required)
-.\scripts\desktop.cmd
-```
-
-### Linux / macOS
-
-```bash
-cp .env.example .env   # fill keys; never commit
-npm install
-bash scripts/desktop.sh
-# optional: CASTLE_DESKTOP_BUILD=1 bash scripts/desktop.sh
-```
+Linux cannot finalize NSIS (Wine `c0000135`); use GHA artifacts.
 
 ### Desktop vs Docker Compose
 
 | Mode | When to use | How |
 | --- | --- | --- |
-| **Desktop (Electron)** | Daily personal workstation on the machine | `scripts\desktop.cmd` (Windows) or `bash scripts/desktop.sh` |
+| **Desktop (Windows `.exe`)** | Daily personal workstation | Download → Install → Launch |
 | **Docker Compose** | Isolated containers / server-style bring-up | `docker compose up --build` |
-| **Dev scripts** | Iterate on API/web without Electron | `bash scripts/dev.sh` |
+| **Dev scripts** | Iterate on API/web without the installer | `bash scripts/dev.sh` / `scripts\desktop.ps1` |
 
-All three read the same gitignored `.env` / host secrets. Desktop and Compose both point the UI at the local API (`NEXT_PUBLIC_API_URL=http://localhost:8000`). Do not weaken secrets handling for desktop — never commit `.env`, and use `scripts/check-secrets.sh` (SET/MISSING only).
+Never commit `.env`. Use `scripts/check-secrets.sh` (SET/MISSING only).
 
 ## Quick start (local, no Docker / no Electron)
 
@@ -172,7 +160,7 @@ bash scripts/check-secrets.sh          # prints SET/MISSING only (never values)
 bash scripts/sync-env-from-process.sh  # writes gitignored .env from process env
 ```
 
-`docker compose` also passes `ALPACA_*` / `FMP_*` / `FINNHUB_*` / `FRED_*` / `SEC_USER_AGENT` from the host process environment (no committed secrets required). Desktop Electron inherits the same rules (loads `.env` into child processes only; never logs secret values).
+`docker compose` also passes `ALPACA_*` / `FMP_*` / `FINNHUB_*` / `FRED_*` / `SEC_USER_AGENT` from the host process environment (no committed secrets required). The Windows installer first-run wizard writes keys only to `%APPDATA%\C.A.S.T.L.E.\.env` (never logs values; never packages secrets into NSIS).
 
 Signup links: project **castle-api-keys** sheet.
 
