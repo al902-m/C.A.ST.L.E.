@@ -2,8 +2,7 @@
 
 Personal financial workstation (Bloomberg-*style* interaction model — **not** Bloomberg-branded).
 
-**Phase:** 1–2 (API + cache + providers) + 3 (OLED shell, dockview, cmdk).  
-**Gate:** Phase 4 widget polish after navigation feel is confirmed (`AAPL GP` focuses a panel).
+**Phase:** 1–4 MVP widgets (WL / GP / FA·DES / MACRO / NEWS) on OLED dockview + cmdk shell.
 
 ## Layout
 

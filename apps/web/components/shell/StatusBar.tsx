@@ -98,7 +98,7 @@ export function TopStrip() {
         <span className="tracking-[0.22em] text-[var(--accent-amber)] font-semibold shrink-0">
           C.A.S.T.L.E.
         </span>
-        <span className="text-[var(--text-muted)] shrink-0">PHASE 3</span>
+        <span className="text-[var(--text-muted)] shrink-0">PHASE 4</span>
         <span className="text-[var(--accent-amber)] tracking-wider truncate" title="Active ticker">
           {activeTicker}
         </span>

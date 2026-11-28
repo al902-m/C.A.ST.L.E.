@@ -41,6 +41,35 @@ export interface BarsResponse {
   meta: ProviderMeta;
 }
 
+export interface FundamentalRatios {
+  pe: number | null;
+  eps: number | null;
+  beta: number | null;
+  dividend_yield: number | null;
+  price_to_book: number | null;
+  roe: number | null;
+  roa: number | null;
+  debt_to_equity: number | null;
+  current_ratio: number | null;
+  profit_margin: number | null;
+}
+
+export interface StatementRow {
+  period: string | null;
+  revenue: number | null;
+  gross_profit: number | null;
+  operating_income: number | null;
+  net_income: number | null;
+  eps: number | null;
+}
+
+export interface FilingLink {
+  form: string | null;
+  filed_at: string | null;
+  url: string | null;
+  title: string | null;
+}
+
 export interface FundamentalsResponse {
   ticker: string;
   name: string | null;
@@ -54,6 +83,10 @@ export interface FundamentalsResponse {
   employees: number | null;
   website: string | null;
   exchange: string | null;
+  cik?: string | null;
+  ratios?: FundamentalRatios | null;
+  statements?: StatementRow[] | null;
+  filings?: FilingLink[] | null;
   meta: ProviderMeta;
 }
 
@@ -64,11 +97,13 @@ export interface NewsItem {
   url: string | null;
   published_at: string | null;
   summary: string | null;
+  sentiment?: number | null;
 }
 
 export interface NewsResponse {
   ticker: string | null;
   items: NewsItem[];
+  sentiment?: number | null;
   meta: ProviderMeta;
 }
 
@@ -83,6 +118,19 @@ export interface MacroSeriesResponse {
   units: string | null;
   frequency: string | null;
   points: MacroPoint[];
+  meta: ProviderMeta;
+}
+
+export interface YieldCurvePoint {
+  tenor: string;
+  series_id: string;
+  date: string | null;
+  value: number | null;
+}
+
+export interface YieldCurveResponse {
+  curve: string;
+  points: YieldCurvePoint[];
   meta: ProviderMeta;
 }
 

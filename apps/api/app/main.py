@@ -24,8 +24,8 @@ def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
         title="C.A.S.T.L.E. API",
-        description="Personal financial workstation backend (Phase 1–2)",
-        version="0.2.0",
+        description="Personal financial workstation backend (Phase 1–4)",
+        version="0.4.0",
         lifespan=lifespan,
     )
     app.add_middleware(

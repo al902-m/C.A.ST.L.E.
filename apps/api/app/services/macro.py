@@ -78,6 +78,7 @@ async def get_yield_curve(settings: Settings, cache: SQLiteTTLCache) -> dict[str
                 "curve": "UST",
                 "points": [
                     {"tenor": "2Y", "series_id": "DGS2", "date": None, "value": 4.1},
+                    {"tenor": "5Y", "series_id": "DGS5", "date": None, "value": 4.2},
                     {"tenor": "10Y", "series_id": "DGS10", "date": None, "value": 4.3},
                     {"tenor": "30Y", "series_id": "DGS30", "date": None, "value": 4.5},
                 ],
