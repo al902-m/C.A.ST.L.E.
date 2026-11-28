@@ -5,12 +5,15 @@
   "description": "C.A.S.T.L.E. — personal financial workstation monorepo",
   "workspaces": [
     "apps/web",
+    "apps/desktop",
     "packages/shared"
   ],
   "scripts": {
     "dev": "bash scripts/dev.sh",
     "dev:api": "bash scripts/dev-api.sh",
     "dev:web": "npm run dev --workspace=@castle/web",
+    "desktop": "bash scripts/desktop.sh",
+    "desktop:win": "npm run start --workspace=@castle/desktop",
     "smoke": "bash scripts/smoke.sh",
     "check-secrets": "bash scripts/check-secrets.sh",
     "sync-env": "bash scripts/sync-env-from-process.sh"
