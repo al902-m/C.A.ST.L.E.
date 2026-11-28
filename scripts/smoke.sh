@@ -47,5 +47,11 @@ curl -sS "${BASE}/v1/screener?sector=Technology&limit=10" | python3 -c 'import s
 echo "== GET /v1/compare/AAPL =="
 curl -sS "${BASE}/v1/compare/AAPL" | python3 -c 'import sys,json; d=json.load(sys.stdin); print({"ticker":d.get("ticker"),"peers":d.get("peers"),"rows":len(d.get("rows")or[]),"meta":d.get("meta")})'
 
+echo "== GET /v1/risk =="
+curl -sS "${BASE}/v1/risk" | python3 -c 'import sys,json; d=json.load(sys.stdin); print({"events":len(d.get("events")or[]),"overlaps":len(d.get("overlaps")or[]),"categories":d.get("categories"),"meta":d.get("meta")})'
+
+echo "== GET /v1/risk?categories=GEOPOLITICAL =="
+curl -sS "${BASE}/v1/risk?categories=GEOPOLITICAL" | python3 -c 'import sys,json; d=json.load(sys.stdin); print({"events":len(d.get("events")or[]),"meta":d.get("meta")})'
+
 echo "== cache hit recheck /v1/quotes/AAPL =="
 curl -sS "${BASE}/v1/quotes/AAPL" | python3 -c 'import sys,json; d=json.load(sys.stdin); print(d.get("meta"))'

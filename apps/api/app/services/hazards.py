@@ -24,16 +24,20 @@ async def get_hazards(settings: Settings, cache: SQLiteTTLCache) -> dict[str, An
         )
         return payload
 
-    usgs_r, eonet_r, gdacs_r = await asyncio.gather(
+    gathered = await asyncio.gather(
         usgs.fetch_quakes(),
         eonet.fetch_events(),
         gdacs.fetch_events(),
+        return_exceptions=True,
     )
 
     events: list[dict[str, Any]] = []
     providers: list[str] = []
     details: list[str] = []
-    for result in (usgs_r, eonet_r, gdacs_r):
+    for name, result in zip(("usgs", "eonet", "gdacs"), gathered):
+        if isinstance(result, BaseException):
+            details.append(f"{name} error: {type(result).__name__}")
+            continue
         if result.mode == "UNAVAILABLE":
             details.append(result.detail or result.provider)
             continue

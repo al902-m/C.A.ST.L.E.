@@ -315,3 +315,42 @@ export interface PortfolioLot {
   notes: string;
   added_at: string;
 }
+
+/* ── Phase 8 risk overlays (normalized multi-category events) ───────────── */
+
+export type RiskCategoryId = "NATURAL" | "GEOPOLITICAL" | "MARITIME" | "WEATHER";
+
+export interface RiskEvent {
+  id: string;
+  category: RiskCategoryId[];
+  title: string;
+  severity: string | null;
+  lat: number | null;
+  lon: number | null;
+  started_at: string | null;
+  assets_hint: string[];
+  routes_hint: string[];
+  source: string;
+  url: string | null;
+  summary: string | null;
+  /** Honest provenance: open-source / delayed / curated keywords */
+  provenance: string;
+}
+
+export interface RiskOverlapCell {
+  /** Coarse grid key for stacked badges (e.g. "n40e-70"). */
+  key: string;
+  lat: number;
+  lon: number;
+  count: number;
+  categories: RiskCategoryId[];
+  event_ids: string[];
+}
+
+export interface RiskResponse {
+  events: RiskEvent[];
+  overlaps: RiskOverlapCell[];
+  categories: RiskCategoryId[];
+  impact_strip: { label: string; tickers: string[] }[];
+  meta: ProviderMeta;
+}

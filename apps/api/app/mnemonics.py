@@ -18,7 +18,13 @@ MNEMONICS = (
     "EQS",
     "COMP",
     "PORT",
+    "GEO",
+    "CONFLICT",
+    "RISK",
+    "OVERLAP",
 )
+
+RISK_CATEGORIES = ("NATURAL", "GEOPOLITICAL", "MARITIME", "WEATHER")
 
 MNEMONIC_ALIASES = {
     "G": "GP",
@@ -31,8 +37,10 @@ MNEMONIC_ALIASES = {
     "WEATHER": "WX",
     "HAZARD": "HAZ",
     "HAZARDS": "HAZ",
+    "NATURAL": "HAZ",
     "SHIP": "AIS",
     "VESSEL": "AIS",
+    "MARITIME": "AIS",
     "ADSB": "AIR",
     "FLIGHT": "AIR",
     "XBT": "CRYPTO",
@@ -43,6 +51,11 @@ MNEMONIC_ALIASES = {
     "COMPARE": "COMP",
     "PORTFOLIO": "PORT",
     "PF": "PORT",
+    "GEOPOLITICAL": "GEO",
+    "GEOINT": "GEO",
+    "WAR": "CONFLICT",
+    "OVERLAY": "RISK",
+    "OVERLAPS": "OVERLAP",
 }
 
 

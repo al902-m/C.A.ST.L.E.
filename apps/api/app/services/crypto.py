@@ -4,7 +4,7 @@ from typing import Any
 
 from app.cache.sqlite_cache import SQLiteTTLCache
 from app.config import Settings
-from app.providers import coingecko
+from app.providers import coingecko, okx
 from app.providers.base import meta_dict
 
 
@@ -14,7 +14,7 @@ async def get_crypto(
     ids_raw: str | None = None,
 ) -> dict[str, Any]:
     ids = [p.strip().lower() for p in (ids_raw or "").split(",") if p.strip()] or None
-    key = f"crypto:coingecko:{','.join(ids) if ids else 'default'}"
+    key = f"crypto:spot:{','.join(ids) if ids else 'default'}"
     hit = cache.get(key)
     if hit:
         payload = dict(hit["payload"])
@@ -29,6 +29,13 @@ async def get_crypto(
         return payload
 
     result = await coingecko.fetch_spot(ids)
+    if result.mode == "UNAVAILABLE" or not (result.data.get("quotes") or []):
+        fallback = await okx.fetch_spot(ids)
+        if fallback.mode != "UNAVAILABLE" and (fallback.data.get("quotes") or []):
+            detail = f"{result.detail}; fallback {fallback.detail}"
+            result = fallback
+            result.detail = detail
+
     payload = {"quotes": result.data.get("quotes") or []}
     fetched_at = cache.set(key, payload, settings.ttl_crypto, provider=result.provider)
     return {

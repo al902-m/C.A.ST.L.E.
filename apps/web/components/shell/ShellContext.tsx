@@ -56,6 +56,10 @@ const PANEL_IDS: Record<Exclude<Mnemonic, "CMD">, string> = {
   EQS: "eqs",
   COMP: "comp",
   PORT: "port",
+  GEO: "geo",
+  CONFLICT: "geo", // same dock panel as GEO
+  RISK: "risk",
+  OVERLAP: "risk", // same dock panel as RISK
 };
 
 /** Modules that should not rewrite the active equity ticker. */
@@ -67,6 +71,10 @@ const NO_ACTIVE_TICKER = new Set<Mnemonic>([
   "CRYPTO",
   "EQS",
   "PORT",
+  "GEO",
+  "CONFLICT",
+  "RISK",
+  "OVERLAP",
 ]);
 
 function panelTitle(mnemonic: Mnemonic, ticker: string | null, args?: string[]): string {
@@ -93,6 +101,12 @@ function panelTitle(mnemonic: Mnemonic, ticker: string | null, args?: string[]):
       return ticker ? `COMP · ${ticker}` : "COMP";
     case "PORT":
       return "PORT";
+    case "GEO":
+    case "CONFLICT":
+      return "GEO · CONFLICT";
+    case "RISK":
+    case "OVERLAP":
+      return "RISK · OVERLAP";
     case "CMD":
       return "CMD";
     default:
@@ -155,6 +169,15 @@ function panelParams(
   }
   if (mnemonic === "PORT") {
     return args?.[0] ? { ticker: args[0] } : { ticker: resolvedTicker };
+  }
+  if (mnemonic === "GEO" || mnemonic === "CONFLICT") {
+    return { mode: "geo", categories: "GEOPOLITICAL" };
+  }
+  if (mnemonic === "RISK" || mnemonic === "OVERLAP") {
+    // RISK [NATURAL,GEOPOLITICAL,…] optional filter
+    const joined = (args ?? []).join(",");
+    if (joined) return { mode: "overlap", categories: joined };
+    return { mode: "overlap" };
   }
   return { ticker: resolvedTicker };
 }

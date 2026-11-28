@@ -98,7 +98,7 @@ export function TopStrip() {
         <span className="tracking-[0.22em] text-[var(--accent-amber)] font-semibold shrink-0">
           C.A.S.T.L.E.
         </span>
-        <span className="text-[var(--text-muted)] shrink-0">PHASE 6</span>
+        <span className="text-[var(--text-muted)] shrink-0">PHASE 8</span>
         <span className="text-[var(--accent-amber)] tracking-wider truncate" title="Active ticker">
           {activeTicker}
         </span>
@@ -118,6 +118,8 @@ export function TopStrip() {
             "EQS",
             "COMP",
             "PORT",
+            "GEO",
+            "RISK",
           ].map((m) => (
             <span key={m} className="px-1">
               {m}

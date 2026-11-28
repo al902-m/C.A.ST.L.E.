@@ -2,7 +2,7 @@
 
 Personal financial workstation (Bloomberg-*style* interaction model — **not** Bloomberg-branded).
 
-**Phase:** 1–7 — MVP widgets, expansion modules, desk tools, and **desktop** (Electron) packaging.
+**Phase:** 1–8 — MVP widgets, expansion modules, desk tools, desktop (Electron), and **risk overlays** (GEO / RISK).
 
 ## Layout
 
@@ -32,9 +32,10 @@ Merge open PRs **bottom-up** onto `main` (each branch stacks on the previous pha
 | 3 | [#4](https://github.com/al902-m/C.A.ST.L.E./pull/4) | `cursor/castle-phase4-widgets-4f5c` | Widget polish + GP bars |
 | 4 | [#5](https://github.com/al902-m/C.A.ST.L.E./pull/5) | `cursor/castle-phase5-modules-5d65` | HAZ / WX / AIS / AIR / CRYPTO |
 | 5 | [#6](https://github.com/al902-m/C.A.ST.L.E./pull/6) | `cursor/castle-phase6-desk-tools-b84b` | EQS / COMP / PORT desk tools |
-| 6 | *(this PR)* | `cursor/castle-phase7-desktop-2ffc` | Electron desktop + sidecars |
+| 6 | [#7](https://github.com/al902-m/C.A.ST.L.E./pull/7) | `cursor/castle-phase7-desktop-2ffc` | Electron desktop + sidecars |
+| 7 | *(this PR)* | `cursor/castle-phase8-risk-overlays-477c` | RISK / GEO / OVERLAP + §11 gap-fill |
 
-After each merge, rebase or retarget the next PR onto updated `main` if GitHub reports conflicts. Do **not** merge Phase 7 before Phase 6.
+After each merge, rebase or retarget the next PR onto updated `main` if GitHub reports conflicts. Do **not** merge Phase 8 before Phase 7.
 
 ## Desktop app (recommended daily driver)
 
@@ -72,6 +73,23 @@ $env:CASTLE_DESKTOP_BUILD='1'
 ```
 
 Close the window to keep the app in the tray; use tray **Quit C.A.S.T.L.E.** to stop API + web sidecars.
+
+### Windows packaged build (electron-builder)
+
+**Preferred (on a Windows machine, after `npm install`):**
+
+```powershell
+npm run dist:win --workspace=@castle/desktop
+```
+
+Artifacts land in `apps/desktop/dist/` (`CASTLE-Setup-*.exe` NSIS and/or portable). The Electron shell still starts local FastAPI + Next sidecars — keep Node 20+, Python 3.11+, and a gitignored `.env` at the repo root (never baked into the package).
+
+**Linux cross-build note:** `electron-builder --win` can produce `dist/win-unpacked/C.A.S.T.L.E.exe`, but finishing NSIS/portable stubs needs a working Wine/i386 toolchain. If NSIS finalize fails, zip `apps/desktop/dist/win-unpacked` and run `C.A.S.T.L.E.exe` from that folder on Windows, or use `scripts\desktop.cmd` as the daily driver.
+
+```powershell
+# daily driver (no installer required)
+.\scripts\desktop.cmd
+```
 
 ### Linux / macOS
 
@@ -140,6 +158,7 @@ Acceptance endpoints (plan Appendix B + Phase 5–6):
 | GET | `/v1/crypto?ids=bitcoin,ethereum` |
 | GET | `/v1/screener?sector=&min_market_cap=&max_pe=` |
 | GET | `/v1/compare/{ticker}` |
+| GET | `/v1/risk?categories=NATURAL,GEOPOLITICAL,MARITIME,WEATHER` |
 | WS | `/v1/stream/quotes?tickers=AAPL` |
 
 Missing API keys → honest `meta.mode: "STUB"` / `provider-status` entries; endpoints do not crash.
@@ -173,7 +192,7 @@ Signup links: project **castle-api-keys** sheet.
 ## Shell / CMD
 
 - `/` or `⌘/Ctrl+K` opens the command palette (`cmdk`)
-- Mnemonics: `AAPL GP`, `MSFT DES`, `WL`, `MACRO CPIAUCSL`, `NEWS`, `HAZ`, `WX`, `AIS`, `AIR`, `CRYPTO`, `EQS`, `AAPL COMP`, `PORT`
+- Mnemonics: `AAPL GP`, `MSFT DES`, `WL`, `MACRO CPIAUCSL`, `NEWS`, `HAZ`, `WX`, `AIS`, `AIR`, `CRYPTO`, `EQS`, `AAPL COMP`, `PORT`, `GEO`, `CONFLICT`, `RISK`, `OVERLAP`
 - Multi-pane layout via **dockview** (persisted in `localStorage`)
 - Status strip: WS health, cache honesty, provider badges
 - Panels call FastAPI only (PORT notepad is browser `localStorage`)
@@ -190,10 +209,12 @@ Signup links: project **castle-api-keys** sheet.
 | WX | Open-Meteo | NWS / ECCC alerts |
 | AIS | aisstream (if key SET) | Open Waters (keyless) |
 | AIR | OpenSky + cargo callsign filter | airplanes.live / adsb.lol |
-| CRYPTO | CoinGecko spot | — (not Hyperliquid/Bloomberg) |
+| CRYPTO | CoinGecko spot | OKX public SPOT tickers (not Hyperliquid/Bloomberg perps) |
 | EQS | Cached FA fields + stub universe (FMP company-screener when free-tier allows; 402 gated) | stub mega-caps |
 | COMP | Curated peer map / FMP stock-peers (≤1 call) + cache-only peer FA | industry-cache / stub |
 | PORT | localStorage notepad | — (not OMS) |
+| GEO / CONFLICT | Finnhub keyword-filtered headlines + place hints | open-source / delayed badge |
+| RISK / OVERLAP | Normalized HAZ+WX+AIS+GEO multi-category map | category toggles + stacked overlap badges |
 
 OpenBB is listed as optional in `apps/api/requirements.txt`; Phase 2 ships thin adapters first.
 
