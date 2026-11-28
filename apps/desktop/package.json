@@ -8,8 +8,8 @@
   "scripts": {
     "start": "electron .",
     "desktop": "electron .",
-    "dist:win": "CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --win --x64 -c.win.signAndEditExecutable=false",
-    "dist:win:dir": "CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --win --x64 --dir -c.win.signAndEditExecutable=false",
+    "dist:win": "electron-builder --win --x64 -c.win.signAndEditExecutable=false",
+    "dist:win:dir": "electron-builder --win --x64 --dir -c.win.signAndEditExecutable=false",
     "pack": "electron-builder --win --x64 --dir"
   },
   "dependencies": {
