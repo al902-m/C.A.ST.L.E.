@@ -34,7 +34,7 @@ def build_provider_status(settings: Settings, cache: SQLiteTTLCache) -> dict[str
         {
             "name": "fmp",
             "configured": settings.fmp_configured,
-            "role": "fundamentals primary (250/day)",
+            "role": "fundamentals + EQS/COMP peers (250/day)",
             "status": (
                 "budget"
                 if settings.fmp_configured and not budget.can_call()

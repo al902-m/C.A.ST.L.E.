@@ -53,9 +53,21 @@ const PANEL_IDS: Record<Exclude<Mnemonic, "CMD">, string> = {
   AIS: "ais",
   AIR: "air",
   CRYPTO: "crypto",
+  EQS: "eqs",
+  COMP: "comp",
+  PORT: "port",
 };
 
-const EXPANSION = new Set<Mnemonic>(["HAZ", "WX", "AIS", "AIR", "CRYPTO"]);
+/** Modules that should not rewrite the active equity ticker. */
+const NO_ACTIVE_TICKER = new Set<Mnemonic>([
+  "HAZ",
+  "WX",
+  "AIS",
+  "AIR",
+  "CRYPTO",
+  "EQS",
+  "PORT",
+]);
 
 function panelTitle(mnemonic: Mnemonic, ticker: string | null, args?: string[]): string {
   switch (mnemonic) {
@@ -75,6 +87,12 @@ function panelTitle(mnemonic: Mnemonic, ticker: string | null, args?: string[]):
       return args?.[0]?.toUpperCase() === "ALL" ? "AIR · ALL" : "AIR · CARGO";
     case "CRYPTO":
       return args?.[0] ? `CRYPTO · ${args[0]}` : "CRYPTO";
+    case "EQS":
+      return args?.[0] ? `EQS · ${args[0]}` : "EQS";
+    case "COMP":
+      return ticker ? `COMP · ${ticker}` : "COMP";
+    case "PORT":
+      return "PORT";
     case "CMD":
       return "CMD";
     default:
@@ -114,6 +132,29 @@ function panelParams(
   }
   if (mnemonic === "CRYPTO") {
     return { ids: args?.[0] };
+  }
+  if (mnemonic === "EQS") {
+    // EQS [sector…]  or  EQS SECTOR=Technology
+    const joined = (args ?? []).join(" ");
+    if (joined.includes("=")) {
+      const params: Record<string, unknown> = {};
+      for (const part of args ?? []) {
+        const [k, ...rest] = part.split("=");
+        const v = rest.join("=");
+        if (!k || !v) continue;
+        const key = k.toUpperCase();
+        if (key === "SECTOR") params.sector = v;
+        else if (key === "INDUSTRY") params.industry = v;
+        else if (key === "MINMCAP" || key === "MIN_MARKET_CAP") params.minMarketCap = Number(v);
+        else if (key === "MAXPE" || key === "MAX_PE") params.maxPe = Number(v);
+      }
+      return params;
+    }
+    if (args?.[0]) return { sector: args.join(" ") };
+    return {};
+  }
+  if (mnemonic === "PORT") {
+    return args?.[0] ? { ticker: args[0] } : { ticker: resolvedTicker };
   }
   return { ticker: resolvedTicker };
 }
@@ -165,8 +206,8 @@ export function ShellProvider({ children }: { children: ReactNode }) {
         setCmdOpen(true);
         return;
       }
-      // Expansion modules do not mutate active equity ticker
-      if (ticker && !EXPANSION.has(mnemonic)) {
+      // Expansion / desk modules that are not equity-security focused skip active ticker
+      if (ticker && !NO_ACTIVE_TICKER.has(mnemonic)) {
         setActiveTickerState(ticker.toUpperCase());
         addToWatchlist(ticker);
       }

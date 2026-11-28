@@ -41,5 +41,11 @@ curl -sS "${BASE}/v1/air" | python3 -c 'import sys,json; d=json.load(sys.stdin);
 echo "== GET /v1/crypto =="
 curl -sS "${BASE}/v1/crypto" | python3 -c 'import sys,json; d=json.load(sys.stdin); print({"quotes":len(d.get("quotes")or[]),"meta":d.get("meta")})'
 
+echo "== GET /v1/screener =="
+curl -sS "${BASE}/v1/screener?sector=Technology&limit=10" | python3 -c 'import sys,json; d=json.load(sys.stdin); print({"rows":len(d.get("rows")or[]),"meta":d.get("meta"),"budget":d.get("fmp_budget_remaining")})'
+
+echo "== GET /v1/compare/AAPL =="
+curl -sS "${BASE}/v1/compare/AAPL" | python3 -c 'import sys,json; d=json.load(sys.stdin); print({"ticker":d.get("ticker"),"peers":d.get("peers"),"rows":len(d.get("rows")or[]),"meta":d.get("meta")})'
+
 echo "== cache hit recheck /v1/quotes/AAPL =="
 curl -sS "${BASE}/v1/quotes/AAPL" | python3 -c 'import sys,json; d=json.load(sys.stdin); print(d.get("meta"))'

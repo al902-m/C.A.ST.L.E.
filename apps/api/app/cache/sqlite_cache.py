@@ -167,3 +167,33 @@ class SQLiteTTLCache:
                 return int(row["used"])
             finally:
                 conn.close()
+
+    def scan_prefix(self, prefix: str, *, include_expired: bool = False) -> list[dict[str, Any]]:
+        """Return non-expired (unless include_expired) cache entries whose key starts with prefix."""
+        with self._lock:
+            conn = self._connect()
+            try:
+                rows = conn.execute(
+                    "SELECT key, payload_json, fetched_at, ttl_seconds, provider "
+                    "FROM cache_entries WHERE key LIKE ?",
+                    (f"{prefix}%",),
+                ).fetchall()
+                out: list[dict[str, Any]] = []
+                for row in rows:
+                    fetched_at = datetime.fromisoformat(row["fetched_at"])
+                    age = (_utcnow() - fetched_at).total_seconds()
+                    if not include_expired and age > row["ttl_seconds"]:
+                        continue
+                    out.append(
+                        {
+                            "key": row["key"],
+                            "payload": json.loads(row["payload_json"]),
+                            "fetched_at": row["fetched_at"],
+                            "ttl_seconds": row["ttl_seconds"],
+                            "provider": row["provider"],
+                            "age_seconds": age,
+                        }
+                    )
+                return out
+            finally:
+                conn.close()

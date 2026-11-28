@@ -64,6 +64,8 @@ class Settings(BaseSettings):
     ttl_ais: int = 60
     ttl_air: int = 30
     ttl_crypto: int = 60
+    ttl_screener: int = 21600  # 6h — EQS; protect FMP 250/day
+    ttl_peers: int = 86400  # 24h — COMP peer lists
 
     @property
     def cors_origin_list(self) -> list[str]:

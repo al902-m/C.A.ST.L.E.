@@ -11,6 +11,7 @@ from app.routers import (
     air,
     ais,
     bars,
+    compare,
     crypto,
     fundamentals,
     hazards,
@@ -19,6 +20,7 @@ from app.routers import (
     news,
     providers,
     quotes,
+    screener,
     stream,
     weather,
 )
@@ -38,8 +40,8 @@ def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
         title="C.A.S.T.L.E. API",
-        description="Personal financial workstation backend (Phase 1–5)",
-        version="0.5.0",
+        description="Personal financial workstation backend (Phase 1–6)",
+        version="0.6.0",
         lifespan=lifespan,
     )
     app.add_middleware(
@@ -60,6 +62,8 @@ def create_app() -> FastAPI:
     app.include_router(ais.router)
     app.include_router(air.router)
     app.include_router(crypto.router)
+    app.include_router(screener.router)
+    app.include_router(compare.router)
     app.include_router(providers.router)
     app.include_router(stream.router)
     return app

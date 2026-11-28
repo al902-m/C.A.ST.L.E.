@@ -2,6 +2,7 @@
 
 import { Command } from "cmdk";
 import {
+  DESK_MNEMONICS,
   EXPANSION_MNEMONICS,
   MNEMONIC_LABELS,
   MNEMONICS,
@@ -28,6 +29,11 @@ const SUGGESTIONS: { value: string; label: string }[] = [
   { value: "AIR", label: "AIR — ADS-B cargo filter" },
   { value: "AIR ALL", label: "AIR ALL — all OpenSky in bbox" },
   { value: "CRYPTO", label: "CRYPTO — CoinGecko spot" },
+  { value: "EQS", label: "EQS — equity screener" },
+  { value: "EQS Technology", label: "EQS Technology — sector filter" },
+  { value: "AAPL COMP", label: "AAPL COMP — peer comparison" },
+  { value: "PEERS", label: "PEERS — COMP alias" },
+  { value: "PORT", label: "PORT — portfolio notepad" },
   { value: "CMD", label: "CMD — cheat sheet" },
   { value: "HELP", label: "HELP — cheat sheet (alias)" },
 ];
@@ -162,7 +168,7 @@ export function CommandPalette() {
           <Command.Input
             value={query}
             onValueChange={setQuery}
-            placeholder={`${activeTicker} GP · HAZ · WX · AIS · AIR · CRYPTO`}
+            placeholder={`${activeTicker} GP · EQS · COMP · PORT`}
             className="flex-1 bg-transparent outline-none py-3 text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
             autoFocus
           />
@@ -171,12 +177,12 @@ export function CommandPalette() {
 
         <Command.List className="max-h-80 overflow-auto p-1">
           <Command.Empty className="px-3 py-4 text-[var(--text-muted)] text-xs">
-            Type a mnemonic — e.g. AAPL GP, HAZ, WX, AIS, AIR, CRYPTO
+            Type a mnemonic — e.g. AAPL GP, EQS, AAPL COMP, PORT
           </Command.Empty>
 
           {parsed.ticker && !parsed.mnemonic && (
             <Command.Group heading="Ticker suggestions">
-              {(["GP", "DES", "FA", "NEWS"] as Mnemonic[]).map((m) => (
+              {(["GP", "DES", "FA", "NEWS", "COMP"] as Mnemonic[]).map((m) => (
                 <Command.Item
                   key={m}
                   value={`${parsed.ticker} ${m}`}
@@ -218,7 +224,9 @@ export function CommandPalette() {
                       ? "MACRO CPIAUCSL"
                       : m === "CRYPTO"
                         ? "CRYPTO"
-                        : m,
+                        : m === "COMP"
+                          ? `${activeTicker} COMP`
+                          : m,
                   )
                 }
                 className="castle-cmd-item"
@@ -228,6 +236,11 @@ export function CommandPalette() {
                 {(EXPANSION_MNEMONICS as readonly string[]).includes(m) && (
                   <span className="ml-auto text-[9px] tracking-wider text-[var(--text-muted)]">
                     P5
+                  </span>
+                )}
+                {(DESK_MNEMONICS as readonly string[]).includes(m) && (
+                  <span className="ml-auto text-[9px] tracking-wider text-[var(--text-muted)]">
+                    P6
                   </span>
                 )}
               </Command.Item>
@@ -253,5 +266,5 @@ export function CommandPalette() {
 }
 
 function needsTicker(m: Mnemonic): boolean {
-  return m === "GP" || m === "DES" || m === "FA" || m === "NEWS";
+  return m === "GP" || m === "DES" || m === "FA" || m === "NEWS" || m === "COMP";
 }

@@ -246,3 +246,72 @@ export interface CryptoResponse {
   quotes: CryptoQuote[];
   meta: ProviderMeta;
 }
+
+/* ── Phase 6 desk tools (EQS / COMP / PORT) ─────────────────────────────── */
+
+export interface ScreenerFilters {
+  sector?: string | null;
+  industry?: string | null;
+  exchange?: string | null;
+  min_market_cap?: number | null;
+  max_market_cap?: number | null;
+  min_pe?: number | null;
+  max_pe?: number | null;
+  min_price?: number | null;
+  max_price?: number | null;
+  limit?: number | null;
+}
+
+export interface ScreenerRow {
+  ticker: string;
+  name: string | null;
+  sector: string | null;
+  industry: string | null;
+  exchange: string | null;
+  market_cap: number | null;
+  price: number | null;
+  pe: number | null;
+  beta: number | null;
+  volume: number | null;
+  source: "fmp" | "cache" | "stub" | string;
+}
+
+export interface ScreenerResponse {
+  filters: ScreenerFilters;
+  rows: ScreenerRow[];
+  meta: ProviderMeta;
+  fmp_budget_remaining?: number | null;
+}
+
+export interface CompareRow {
+  ticker: string;
+  name: string | null;
+  sector: string | null;
+  industry: string | null;
+  last: number | null;
+  change_pct: number | null;
+  market_cap: number | null;
+  pe: number | null;
+  eps: number | null;
+  revenue_ttm: number | null;
+  beta: number | null;
+  profit_margin: number | null;
+  is_subject: boolean;
+}
+
+export interface CompareResponse {
+  ticker: string;
+  peers: string[];
+  rows: CompareRow[];
+  meta: ProviderMeta;
+  fmp_budget_remaining?: number | null;
+}
+
+/** Client-side PORT notepad entry (localStorage; not a brokerage OMS). */
+export interface PortfolioLot {
+  ticker: string;
+  shares: number | null;
+  avg_cost: number | null;
+  notes: string;
+  added_at: string;
+}
