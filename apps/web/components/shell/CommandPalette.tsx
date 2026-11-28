@@ -7,6 +7,7 @@ import {
   MNEMONIC_LABELS,
   MNEMONICS,
   RISK_MNEMONICS,
+  SOCIAL_MNEMONICS,
   parseCommand,
   type Mnemonic,
 } from "@castle/shared";
@@ -40,6 +41,14 @@ const SUGGESTIONS: { value: string; label: string }[] = [
   { value: "CONFLICT", label: "CONFLICT — GEO alias" },
   { value: "RISK", label: "RISK — overlap map + category toggles" },
   { value: "OVERLAP", label: "OVERLAP — RISK alias" },
+  { value: "AAPL SOC", label: "AAPL SOC — public headlines" },
+  { value: "SOC", label: "SOC — social awareness pane" },
+  { value: "X", label: "X — SOC alias" },
+  { value: "AAPL AWARE", label: "AAPL AWARE — awareness index" },
+  { value: "AWARE", label: "AWARE — open-vector heat" },
+  { value: "AAPL THREAT", label: "AAPL THREAT — pressure assessment" },
+  { value: "THREAT NATURAL", label: "THREAT NATURAL — disruption" },
+  { value: "ASM", label: "ASM — THREAT alias" },
   { value: "CMD", label: "CMD — cheat sheet" },
   { value: "HELP", label: "HELP — cheat sheet (alias)" },
 ];
@@ -190,7 +199,7 @@ export function CommandPalette() {
 
           {parsed.ticker && !parsed.mnemonic && (
             <Command.Group heading="Ticker suggestions">
-              {(["GP", "DES", "FA", "NEWS", "COMP"] as Mnemonic[]).map((m) => (
+              {(["GP", "DES", "FA", "NEWS", "COMP", "SOC", "AWARE", "THREAT"] as Mnemonic[]).map((m) => (
                 <Command.Item
                   key={m}
                   value={`${parsed.ticker} ${m}`}
@@ -256,6 +265,11 @@ export function CommandPalette() {
                     P8
                   </span>
                 )}
+                {(SOCIAL_MNEMONICS as readonly string[]).includes(m) && (
+                  <span className="ml-auto text-[9px] tracking-wider text-[var(--text-muted)]">
+                    P11
+                  </span>
+                )}
               </Command.Item>
             ))}
           </Command.Group>
@@ -279,5 +293,15 @@ export function CommandPalette() {
 }
 
 function needsTicker(m: Mnemonic): boolean {
-  return m === "GP" || m === "DES" || m === "FA" || m === "NEWS" || m === "COMP";
+  return (
+    m === "GP" ||
+    m === "DES" ||
+    m === "FA" ||
+    m === "NEWS" ||
+    m === "COMP" ||
+    m === "SOC" ||
+    m === "AWARE" ||
+    m === "THREAT" ||
+    m === "ASM"
+  );
 }

@@ -27,6 +27,11 @@ const {
 } = require("./sidecar");
 const { setupAutoUpdater } = require("./updater");
 const { createAudioMixer } = require("./audio");
+const {
+  prodWebPreferences,
+  hardenWindow,
+  hardenApplicationMenu,
+} = require("./security");
 
 const PRODUCT = "C.A.S.T.L.E.";
 
@@ -71,16 +76,17 @@ function createWindow(webUrl) {
     icon,
     autoHideMenuBar: true,
     show: false,
-    webPreferences: {
+    webPreferences: prodWebPreferences({
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
       partition: "persist:castle",
       additionalArguments: [`--castle-user-data=${app.getPath("userData")}`],
-    },
+    }),
   });
 
+  hardenWindow(mainWindow);
   mainWindow.setTitle(PRODUCT);
   mainWindow.loadURL(webUrl);
 
@@ -128,14 +134,15 @@ function createFirstRunWindow() {
     backgroundColor: "#0A0A0C",
     icon,
     autoHideMenuBar: true,
-    webPreferences: {
+    webPreferences: prodWebPreferences({
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
       additionalArguments: [`--castle-user-data=${app.getPath("userData")}`],
-    },
+    }),
   });
+  hardenWindow(win);
   win.setTitle(`${PRODUCT} — Setup`);
   win.loadFile(path.join(__dirname, "first-run.html"));
   return win;
@@ -243,6 +250,7 @@ async function boot() {
 
   await app.whenReady();
   app.setName(PRODUCT);
+  hardenApplicationMenu();
 
   process.env.CASTLE_USER_DATA = app.getPath("userData");
   if (app.isPackaged) process.env.CASTLE_PACKAGED = "1";

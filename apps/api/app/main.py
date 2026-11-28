@@ -10,6 +10,7 @@ from app.deps import get_cache
 from app.routers import (
     air,
     ais,
+    aware,
     bars,
     compare,
     crypto,
@@ -22,7 +23,9 @@ from app.routers import (
     quotes,
     risk,
     screener,
+    social,
     stream,
+    threat,
     weather,
 )
 
@@ -41,8 +44,8 @@ def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
         title="C.A.S.T.L.E. API",
-        description="Personal financial workstation backend (Phase 1–8)",
-        version="0.8.0",
+        description="Personal financial workstation backend (Phase 1–11)",
+        version="0.11.0",
         lifespan=lifespan,
     )
     app.add_middleware(
@@ -66,6 +69,9 @@ def create_app() -> FastAPI:
     app.include_router(screener.router)
     app.include_router(compare.router)
     app.include_router(risk.router)
+    app.include_router(social.router)
+    app.include_router(aware.router)
+    app.include_router(threat.router)
     app.include_router(providers.router)
     app.include_router(stream.router)
     return app

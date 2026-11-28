@@ -17,9 +17,12 @@ if (Test-Path $Out) { Remove-Item -Recurse -Force $Out }
 New-Item -ItemType Directory -Force -Path $WebOut, $ApiOut, $PyOut | Out-Null
 
 # --- Web: Next.js static export ---
-Write-Host "Building Next.js static export..."
+Write-Host "Building Next.js static export (no source maps)..."
 $env:CASTLE_DESKTOP_STATIC = "1"
 $env:NEXT_PUBLIC_API_URL = "http://127.0.0.1:8000"
+$env:NEXT_TELEMETRY_DISABLED = "1"
+# Guard against accidental map emission even if a future Next default flips.
+$env:GENERATE_SOURCEMAP = "false"
 npm run build --workspace=@castle/web
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $NextOut = Join-Path $Root "apps\web\out"
@@ -27,6 +30,12 @@ if (-not (Test-Path $NextOut)) {
   throw "Expected apps/web/out from next export - missing"
 }
 Copy-Item -Recurse -Force (Join-Path $NextOut "*") $WebOut
+
+# Do not ship raw TS/TSX or browser source maps in the installer tree.
+Write-Host "Stripping maps / raw TS from web resources..."
+Get-ChildItem -Path $WebOut -Recurse -File -ErrorAction SilentlyContinue |
+  Where-Object { $_.Extension -match '\.(map|ts|tsx)$' -or $_.Name -match '\.js\.map$' } |
+  ForEach-Object { Remove-Item -Force $_.FullName }
 
 # --- API sources ---
 Write-Host "Copying FastAPI app..."

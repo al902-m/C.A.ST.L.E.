@@ -22,6 +22,10 @@ MNEMONICS = (
     "CONFLICT",
     "RISK",
     "OVERLAP",
+    "SOC",
+    "AWARE",
+    "THREAT",
+    "ASM",
 )
 
 RISK_CATEGORIES = ("NATURAL", "GEOPOLITICAL", "MARITIME", "WEATHER")
@@ -56,6 +60,12 @@ MNEMONIC_ALIASES = {
     "WAR": "CONFLICT",
     "OVERLAY": "RISK",
     "OVERLAPS": "OVERLAP",
+    "X": "SOC",
+    "SOCIAL": "SOC",
+    "HEAT": "AWARE",
+    "AWARENESS": "AWARE",
+    "ASSESS": "THREAT",
+    "ASSESSMENT": "THREAT",
 }
 
 

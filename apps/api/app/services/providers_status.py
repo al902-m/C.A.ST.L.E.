@@ -201,6 +201,59 @@ def build_provider_status(settings: Settings, cache: SQLiteTTLCache) -> dict[str
             "detail": "Normalized HAZ+WX+AIS+GEO keyword news — open-source/delayed",
             "remaining_budget": None,
         },
+        # Phase 11 — social / awareness / threat (free & open only; no X / no paid social)
+        {
+            "name": "public_rss",
+            "configured": True,
+            "role": "SOC public RSS keyword proxy (keyless)",
+            "status": "ready",
+            "detail": "Google News RSS search + BBC Business fallback — short timeout",
+            "remaining_budget": None,
+        },
+        {
+            "name": "soc_finnhub",
+            "configured": settings.finnhub_configured,
+            "role": "SOC Finnhub news vector (existing MVP key)",
+            "status": "ready" if settings.finnhub_configured else "unavailable",
+            "detail": (
+                "Reuses FINNHUB_API_KEY — not a new social API"
+                if settings.finnhub_configured
+                else "FINNHUB_API_KEY missing — RSS-only SOC"
+            ),
+            "remaining_budget": None,
+        },
+        {
+            "name": "x_social",
+            "configured": False,
+            "role": "X / paid social (intentionally unused)",
+            "status": "unavailable",
+            "detail": "Phase 11 free/keyless only — no X_BEARER_TOKEN",
+            "remaining_budget": None,
+        },
+        {
+            "name": "reddit",
+            "configured": False,
+            "role": "Reddit (intentionally unused)",
+            "status": "unavailable",
+            "detail": "Reddit ToS requires OAuth — not configured",
+            "remaining_budget": None,
+        },
+        {
+            "name": "aware_heat",
+            "configured": True,
+            "role": "AWARE heat index",
+            "status": "ready",
+            "detail": "Ensemble of news/RSS + RISK + HAZ + AIS (cache-first)",
+            "remaining_budget": None,
+        },
+        {
+            "name": "threat_asm",
+            "configured": True,
+            "role": "THREAT / ASM pressure & disruption heuristics",
+            "status": "ready",
+            "detail": "Context-aware research desk ensemble — not a forecast",
+            "remaining_budget": None,
+        },
     ]
     return {
         "providers": providers,

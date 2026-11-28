@@ -2,7 +2,7 @@
 
 Personal financial workstation (Bloomberg-*style* interaction model — **not** Bloomberg-branded).
 
-**Phase:** 1–8 + **10 audio** — MVP widgets, expansion modules, desk tools, desktop (Electron), risk overlays (GEO / RISK), sparse UI cues + welcome voice.
+**Phase:** 1–11 — MVP widgets, expansion modules, desk tools, desktop (Electron), risk overlays (GEO / RISK), sparse UI cues + welcome voice, social awareness + threat assessment (free/open sources), Windows pack harden.
 
 ## Layout
 
@@ -39,6 +39,7 @@ Merge open PRs **bottom-up** onto `main` (each branch stacks on the previous pha
 | 7 | [#8+](https://github.com/al902-m/C.A.ST.L.E./pulls) | `cursor/castle-phase8-risk-overlays-477c` | RISK / GEO / OVERLAP + §11 gap-fill |
 | 8 | *(installer PR)* | `cursor/castle-windows-installer-updates-fbd8` | Windows NSIS + auto-update + GHA |
 | 9 | *(Phase 10)* | `cursor/castle-phase10-audio-dc5d` | Welcome voice + UI cues (stacks on installer) |
+| 10 | *(Phase 11)* | `cursor/castle-phase11-social-threat-e4cd` | SOC / AWARE / THREAT + desktop pack harden (stacks on audio) |
 
 After each merge, rebase or retarget the next PR onto updated `main` if GitHub reports conflicts. Do **not** merge Phase 8 before Phase 7.
 
@@ -55,6 +56,10 @@ One Electron app titled **C.A.S.T.L.E.** — the NSIS installer **bundles** the 
 That’s it. Close the window to keep the tray; tray **Quit C.A.S.T.L.E.** stops local API + UI.
 
 **Audio (Phase 10):** on cold start you’ll hear a short female “Welcome to Castle.” (once). Bottom-bar **AUDIO** controls mute / welcome / alerts / volume / optional WL ticks. Prefs live in `%APPDATA%\C.A.S.T.L.E.\audio-prefs.json` and survive updates (same as `.env`).
+
+**Social / threat (Phase 11):** `SOC` `AWARE` `THREAT`/`ASM` — public headline proxies + awareness heat + context pressure/disruption heuristics. Free/open sources only (Finnhub + public RSS + existing HAZ/AIS/RISK). No X API / no paid social. Cache-first, debounced, virtualized lists.
+
+**Pack harden (release):** asar + Electron fuses, DevTools off in packaged builds, no browser source maps, main-process minify. Raises the bar against easy source exposure — **not** military-grade.
 
 ### Publish an update
 

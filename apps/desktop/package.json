@@ -1,15 +1,16 @@
 {
   "name": "@castle/desktop",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "private": true,
-  "description": "C.A.S.T.L.E. Windows Electron desktop (NSIS installer + bundled sidecars + auto-update + Phase 10 audio)",
+  "description": "C.A.S.T.L.E. Windows Electron desktop (NSIS + sidecars + auto-update + audio + Phase 11 harden)",
   "main": "main.js",
   "author": "C.A.S.T.L.E.",
   "scripts": {
     "start": "electron .",
     "desktop": "electron .",
-    "dist:win": "electron-builder --win --x64 -c.win.signAndEditExecutable=false",
-    "dist:win:dir": "electron-builder --win --x64 --dir -c.win.signAndEditExecutable=false",
+    "minify:main": "node scripts/minify-main.mjs",
+    "dist:win": "node scripts/dist-win.mjs",
+    "dist:win:dir": "node scripts/dist-win.mjs --dir",
     "pack": "electron-builder --win --x64 --dir"
   },
   "dependencies": {
@@ -17,7 +18,8 @@
   },
   "devDependencies": {
     "electron": "33.4.11",
-    "electron-builder": "25.1.8"
+    "electron-builder": "25.1.8",
+    "terser": "^5.37.0"
   },
   "build": {
     "appId": "com.castle.workstation",
@@ -39,9 +41,14 @@
       "updater.js",
       "audio.js",
       "static-server.js",
+      "security.js",
       "first-run.html",
       "assets/**/*",
-      "package.json"
+      "package.json",
+      "!**/*.map",
+      "!**/*.ts",
+      "!**/*.tsx",
+      "!scripts/**/*"
     ],
     "extraResources": [
       {
@@ -112,6 +119,19 @@
         "releaseType": "release"
       }
     ],
-    "asar": true
+    "asar": true,
+    "asarUnpack": [
+      "**/*.node"
+    ],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableCookieEncryption": true,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true,
+      "loadBrowserProcessSpecificV8Snapshot": false,
+      "grantFileProtocolExtraPrivileges": false
+    }
   }
 }

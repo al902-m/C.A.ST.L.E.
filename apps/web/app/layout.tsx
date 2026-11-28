@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "C.A.S.T.L.E.",
-  description: "Personal financial workstation — Phase 8 risk overlays",
+  description: "Personal financial workstation — institutional research desk",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -60,6 +60,10 @@ const PANEL_IDS: Record<Exclude<Mnemonic, "CMD">, string> = {
   CONFLICT: "geo", // same dock panel as GEO
   RISK: "risk",
   OVERLAP: "risk", // same dock panel as RISK
+  SOC: "soc",
+  AWARE: "aware",
+  THREAT: "threat",
+  ASM: "threat", // same dock panel as THREAT
 };
 
 /** Modules that should not rewrite the active equity ticker. */
@@ -107,6 +111,16 @@ function panelTitle(mnemonic: Mnemonic, ticker: string | null, args?: string[]):
     case "RISK":
     case "OVERLAP":
       return "RISK · OVERLAP";
+    case "SOC":
+      return ticker ? `SOC · ${ticker}` : args?.[0] ? `SOC · ${args[0]}` : "SOC";
+    case "AWARE":
+      return ticker ? `AWARE · ${ticker}` : args?.[0] ? `AWARE · ${args[0]}` : "AWARE";
+    case "THREAT":
+    case "ASM":
+      if (args?.[0] && ["NATURAL", "MARITIME", "GEOPOLITICAL", "WEATHER", "EQUITY"].includes(args[0])) {
+        return `THREAT · ${args[0]}`;
+      }
+      return ticker ? `THREAT · ${ticker}` : "THREAT";
     case "CMD":
       return "CMD";
     default:
@@ -179,7 +193,38 @@ function panelParams(
     if (joined) return { mode: "overlap", categories: joined };
     return { mode: "overlap" };
   }
+  if (mnemonic === "SOC") {
+    if (args?.[0] && !TICKER_LIKE(args[0])) return { ticker: resolvedTicker, q: args.join(" ") };
+    return { ticker: resolvedTicker };
+  }
+  if (mnemonic === "AWARE") {
+    if (args?.[0] && !TICKER_LIKE(args[0])) return { ticker: resolvedTicker, q: args.join(" ") };
+    return { ticker: resolvedTicker };
+  }
+  if (mnemonic === "THREAT" || mnemonic === "ASM") {
+    const ctx = (args?.[0] || "").toLowerCase();
+    const map: Record<string, string> = {
+      equity: "equity",
+      natural: "natural",
+      haz: "natural",
+      maritime: "maritime",
+      ais: "maritime",
+      geopolitical: "geopolitical",
+      geo: "geopolitical",
+      conflict: "geopolitical",
+      weather: "weather",
+      wx: "weather",
+    };
+    if (ctx && map[ctx]) {
+      return { ticker: resolvedTicker, context: map[ctx], subject: args?.[1] || resolvedTicker };
+    }
+    return { ticker: resolvedTicker, context: "equity" };
+  }
   return { ticker: resolvedTicker };
+}
+
+function TICKER_LIKE(token: string): boolean {
+  return /^[A-Z][A-Z0-9.\-]{0,11}$/.test(token);
 }
 
 export function ShellProvider({ children }: { children: ReactNode }) {

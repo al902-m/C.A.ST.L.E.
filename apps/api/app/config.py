@@ -80,6 +80,9 @@ class Settings(BaseSettings):
     ttl_screener: int = 21600  # 6h — EQS; protect FMP 250/day
     ttl_peers: int = 86400  # 24h — COMP peer lists
     ttl_risk: int = 600  # Phase 8 overlap / GEO
+    ttl_social: int = 600  # Phase 11 SOC / RSS / public RSS
+    ttl_aware: int = 300  # Phase 11 awareness heat
+    ttl_threat: int = 120  # Phase 11 threat ensemble (short; uses cache)
 
     @property
     def cors_origin_list(self) -> list[str]:

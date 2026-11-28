@@ -1,6 +1,7 @@
 import type {
   AirResponse,
   AisResponse,
+  AwareResponse,
   BarsResponse,
   CompareResponse,
   CryptoResponse,
@@ -13,6 +14,8 @@ import type {
   ScreenerFilters,
   ScreenerResponse,
   RiskResponse,
+  SocResponse,
+  ThreatResponse,
   WeatherResponse,
   YieldCurveResponse,
 } from "@castle/shared";
@@ -118,6 +121,35 @@ export function fetchRisk(categories?: string[] | null) {
   if (categories?.length) params.set("categories", categories.join(","));
   const q = params.toString();
   return getJson<RiskResponse>(`/v1/risk${q ? `?${q}` : ""}`);
+}
+
+export function fetchSocial(ticker?: string | null, q?: string | null) {
+  const params = new URLSearchParams();
+  if (ticker) params.set("ticker", ticker);
+  if (q) params.set("q", q);
+  const qs = params.toString();
+  return getJson<SocResponse>(`/v1/social${qs ? `?${qs}` : ""}`);
+}
+
+export function fetchAware(ticker?: string | null, q?: string | null) {
+  const params = new URLSearchParams();
+  if (ticker) params.set("ticker", ticker);
+  if (q) params.set("q", q);
+  const qs = params.toString();
+  return getJson<AwareResponse>(`/v1/aware${qs ? `?${qs}` : ""}`);
+}
+
+export function fetchThreat(opts: {
+  context?: string | null;
+  ticker?: string | null;
+  subject?: string | null;
+} = {}) {
+  const params = new URLSearchParams();
+  if (opts.context) params.set("context", opts.context);
+  if (opts.ticker) params.set("ticker", opts.ticker);
+  if (opts.subject) params.set("subject", opts.subject);
+  const qs = params.toString();
+  return getJson<ThreatResponse>(`/v1/threat${qs ? `?${qs}` : ""}`);
 }
 
 export function wsQuotesUrl(tickers: string[]): string {
