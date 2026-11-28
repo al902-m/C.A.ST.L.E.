@@ -9,16 +9,11 @@ on:
   push:
     tags:
       - "v*"
+    # Ensure final tip builds even when stacked-PR synchronize skips path filters
+    branches:
+      - "cursor/castle-phase12-hw-disclaimer-f8a1"
+  # No path filters: every PR synchronize must rebuild Setup.exe (stacked tips included)
   pull_request:
-    paths:
-      - "apps/desktop/**"
-      - "apps/web/**"
-      - "apps/api/**"
-      - "packages/shared/**"
-      - ".github/workflows/windows-installer.yml"
-      - "scripts/pack-win-resources.ps1"
-      - "scripts/dist-win.sh"
-      - "package-lock.json"
   workflow_dispatch:
     inputs:
       channel:
