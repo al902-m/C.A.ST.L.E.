@@ -1,8 +1,8 @@
 {
   "name": "@castle/desktop",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "private": true,
-  "description": "C.A.S.T.L.E. Windows Electron desktop (NSIS installer + bundled sidecars + auto-update)",
+  "description": "C.A.S.T.L.E. Windows Electron desktop (NSIS installer + bundled sidecars + auto-update + Phase 10 audio)",
   "main": "main.js",
   "author": "C.A.S.T.L.E.",
   "scripts": {

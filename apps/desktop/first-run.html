@@ -172,10 +172,8 @@
           spellcheck="false"
         />
         <label class="note" style="display: flex; gap: 8px; align-items: flex-start; margin-top: 18px">
-          <input type="checkbox" id="welcomeVoice" checked disabled style="width: auto; margin-top: 3px" />
-          <span
-            >Enable welcome voice (Phase 10 — ships later; prefs reserved in userData)</span
-          >
+          <input type="checkbox" id="welcomeVoice" checked style="width: auto; margin-top: 3px" />
+          <span>Enable welcome voice (“Welcome to Castle.” once per launch — change later in AUDIO)</span>
         </label>
         <div class="actions">
           <button class="primary" type="submit">Save &amp; launch</button>
@@ -189,19 +187,23 @@
       const api = window.castleDesktop;
       const status = document.getElementById("status");
       const pathNote = document.getElementById("pathNote");
+      const welcomeVoice = document.getElementById("welcomeVoice");
       if (api?.userDataPath) {
         pathNote.textContent =
-          "Keys are written only to: " + api.userDataPath + "\\.env (never committed, never in the .exe).";
+          "Keys are written only to: " + api.userDataPath + "\\.env (never committed, never in the .exe). Audio prefs → audio-prefs.json in the same folder.";
       }
       async function save(fromForm) {
         status.className = "status";
         status.textContent = "Saving…";
         const payload = {};
-        for (const el of document.querySelectorAll("#keys input")) {
+        for (const el of document.querySelectorAll("#keys input[name]")) {
           payload[el.name] = fromForm ? el.value.trim() : "";
         }
         if (!fromForm) payload.SEC_USER_AGENT = "C.A.S.T.L.E. Personal contact@example.com";
         try {
+          if (api?.audio?.setPrefs) {
+            await api.audio.setPrefs({ welcomeEnabled: Boolean(welcomeVoice?.checked) });
+          }
           const res = await api.saveFirstRunEnv(payload);
           if (!res?.ok) throw new Error(res?.error || "save failed");
           status.className = "status ok";

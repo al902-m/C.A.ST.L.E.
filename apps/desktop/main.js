@@ -14,6 +14,7 @@ const {
   nativeImage,
   shell,
   ipcMain,
+  systemPreferences,
 } = require("electron");
 const path = require("path");
 const {
@@ -45,6 +46,19 @@ function iconPath() {
   return path.join(__dirname, "assets", "icon.png");
 }
 
+/** Best-effort OS “reduce motion / sound” — never blocks boot. */
+function osPrefersReducedSound() {
+  try {
+    if (process.platform === "darwin" && systemPreferences?.getAnimationSettings) {
+      const s = systemPreferences.getAnimationSettings();
+      if (s?.prefersReducedMotion) return true;
+    }
+  } catch {
+    /* ignore */
+  }
+  return false;
+}
+
 function createWindow(webUrl) {
   const icon = nativeImage.createFromPath(iconPath());
   mainWindow = new BrowserWindow({
@@ -56,6 +70,7 @@ function createWindow(webUrl) {
     backgroundColor: "#0A0A0C",
     icon,
     autoHideMenuBar: true,
+    show: false,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
@@ -68,6 +83,18 @@ function createWindow(webUrl) {
 
   mainWindow.setTitle(PRODUCT);
   mainWindow.loadURL(webUrl);
+
+  mainWindow.once("ready-to-show", () => {
+    mainWindow?.show();
+    // Welcome once per cold start after shell is visible
+    if (!osPrefersReducedSound()) {
+      try {
+        void audioMixer?.playWelcomeIfEnabled?.();
+      } catch {
+        /* never block */
+      }
+    }
+  });
 
   mainWindow.webContents.on("page-title-updated", (event) => {
     event.preventDefault();
@@ -168,12 +195,28 @@ function registerIpc() {
       return { ok: false, error: err?.message || String(err) };
     }
   });
-  // Phase 10 — renderer sparse cues (affirm / tick / alert / error)
+
   ipcMain.handle("castle:audio-play", async (_event, cue) => {
     try {
-      return audioMixer?.play?.(cue) || { played: false, reason: "no-mixer" };
+      return (await audioMixer?.play?.(cue)) || { played: false, reason: "no-mixer" };
     } catch (err) {
       return { played: false, error: err?.message || String(err) };
+    }
+  });
+
+  ipcMain.handle("castle:audio-get-prefs", async () => {
+    try {
+      return audioMixer?.getPrefs?.() || null;
+    } catch {
+      return null;
+    }
+  });
+
+  ipcMain.handle("castle:audio-set-prefs", async (_event, patch) => {
+    try {
+      return audioMixer?.setPrefs?.(patch) || null;
+    } catch (err) {
+      return { error: err?.message || String(err) };
     }
   });
 }
@@ -204,8 +247,10 @@ async function boot() {
   process.env.CASTLE_USER_DATA = app.getPath("userData");
   if (app.isPackaged) process.env.CASTLE_PACKAGED = "1";
 
-  // Phase 10 audio — stub mixer (welcome + sparse dings); no-op until assets land
-  audioMixer = createAudioMixer({ userDataPath: process.env.CASTLE_USER_DATA });
+  audioMixer = createAudioMixer({
+    userDataPath: process.env.CASTLE_USER_DATA,
+    BrowserWindow,
+  });
   registerIpc();
 
   console.log(`[desktop] ${PRODUCT}`);
@@ -229,22 +274,26 @@ async function boot() {
 
   updaterHandle = setupAutoUpdater({
     getMainWindow: () => mainWindow,
-    onUpdateDownloaded: () => audioMixer?.playUpdateReady?.(),
+    onUpdateDownloaded: () => {
+      try {
+        void audioMixer?.playUpdateReady?.();
+      } catch {
+        /* Phase 10 ding — never block */
+      }
+    },
   });
 
   createTray(webUrl);
   createWindow(webUrl);
-
-  // Phase 10: welcome voice after shell URL is up (silent until assets exist)
-  try {
-    audioMixer?.playWelcomeIfEnabled?.();
-  } catch {
-    /* never block boot */
-  }
 }
 
 app.on("before-quit", () => {
   quitting = true;
+  try {
+    audioMixer?.destroy?.();
+  } catch {
+    /* ignore */
+  }
   stopSidecars();
 });
 

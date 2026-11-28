@@ -11,6 +11,7 @@ import {
   type Mnemonic,
 } from "@castle/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { playDesktopCue } from "@/lib/desktopAudio";
 import { useShell } from "./ShellContext";
 
 const HISTORY_KEY = "castle.cmd.history.v1";
@@ -130,6 +131,7 @@ export function CommandPalette() {
       if (p.ticker && !p.mnemonic) {
         addToWatchlist(p.ticker);
         focusPanel("DES", p.ticker);
+        playDesktopCue("affirm");
         setCmdOpen(false);
         return;
       }
@@ -137,6 +139,7 @@ export function CommandPalette() {
       if (p.mnemonic) {
         const ticker = p.ticker || (needsTicker(p.mnemonic) ? activeTicker : null);
         focusPanel(p.mnemonic, ticker, p.args);
+        playDesktopCue("affirm");
         setCmdOpen(false);
         return;
       }

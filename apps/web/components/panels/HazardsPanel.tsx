@@ -2,9 +2,10 @@
 
 import type { IDockviewPanelProps } from "dockview-react";
 import type { HazardsResponse } from "@castle/shared";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useShell } from "@/components/shell/ShellContext";
 import { fetchHazards } from "@/lib/api";
+import { isAlertSeverity, playDesktopCue } from "@/lib/desktopAudio";
 import { fmtTs } from "@/lib/format";
 import { PanelChrome, Skeleton } from "./PanelChrome";
 
@@ -15,9 +16,11 @@ export function HazardsPanel(_props: Props) {
   const [data, setData] = useState<HazardsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const alertedRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
+    alertedRef.current = false;
     (async () => {
       setLoading(true);
       setError(null);
@@ -27,6 +30,11 @@ export function HazardsPanel(_props: Props) {
         setData(d);
         setLastCacheHit(Boolean(d.meta.cached));
         setLastProvider(d.meta.provider);
+        const critical = d.events.some((ev) => isAlertSeverity(ev.severity));
+        if (critical && !alertedRef.current) {
+          alertedRef.current = true;
+          playDesktopCue("alert");
+        }
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : "HAZ failed");
       } finally {

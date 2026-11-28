@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { wsQuotesUrl } from "@/lib/api";
+import { playDesktopCue } from "@/lib/desktopAudio";
 import { useShell, type StreamHealth } from "@/components/shell/ShellContext";
 
 export type LiveQuote = {
@@ -49,6 +50,8 @@ export function useQuoteStream(tickers: string[]): {
         }
         if (flashedNow.size) {
           setFlashed(flashedNow);
+          // WL tick cue — mixer enforces prefs (default OFF) + ~2/s throttle
+          playDesktopCue("tick");
           if (flashTimer.current) window.clearTimeout(flashTimer.current);
           flashTimer.current = window.setTimeout(() => setFlashed(new Set()), 200);
         }
