@@ -17,6 +17,7 @@
     "electron-updater": "6.3.9"
   },
   "devDependencies": {
+    "@electron/fuses": "^1.8.0",
     "electron": "33.4.11",
     "electron-builder": "25.1.8",
     "terser": "^5.37.0"
@@ -29,6 +30,7 @@
     "npmRebuild": false,
     "nodeGypRebuild": false,
     "buildDependenciesFromSource": false,
+    "afterPack": "./scripts/after-pack-fuses.cjs",
     "directories": {
       "output": "dist",
       "buildResources": "assets"
@@ -122,16 +124,6 @@
     "asar": true,
     "asarUnpack": [
       "**/*.node"
-    ],
-    "electronFuses": {
-      "runAsNode": false,
-      "enableCookieEncryption": true,
-      "enableNodeOptionsEnvironmentVariable": false,
-      "enableNodeCliInspectArguments": false,
-      "enableEmbeddedAsarIntegrityValidation": true,
-      "onlyLoadAppFromAsar": true,
-      "loadBrowserProcessSpecificV8Snapshot": false,
-      "grantFileProtocolExtraPrivileges": false
-    }
+    ]
   }
 }
