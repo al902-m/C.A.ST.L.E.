@@ -31,7 +31,20 @@ async def get_fundamentals(
     if settings.fmp_configured and budget.can_call():
         result = await fmp.fetch_fundamentals(settings, ticker)
         if result and result.mode != "UNAVAILABLE" and result.data:
-            budget.record(1)
+            # profile + ratios-ttm + key-metrics-ttm + income ≈ up to 4 FMP calls
+            budget.record(min(4, max(1, budget.remaining)))
+            # Free FMP often lacks SEC filings — enrich from EDGAR when CIK present
+            if not result.data.get("filings"):
+                edgar_result = await edgar.fetch_fundamentals(settings, ticker)
+                if (
+                    edgar_result
+                    and edgar_result.mode != "UNAVAILABLE"
+                    and edgar_result.data.get("filings")
+                ):
+                    result.data["filings"] = edgar_result.data["filings"]
+                    if not result.data.get("cik"):
+                        result.data["cik"] = edgar_result.data.get("cik")
+                    result.detail = (result.detail or "") + " + EDGAR filings"
     if result is None or result.mode == "UNAVAILABLE" or not result.data:
         # EDGAR fallback (or if FMP budget exhausted)
         result = await edgar.fetch_fundamentals(settings, ticker)
@@ -41,7 +54,9 @@ async def get_fundamentals(
             and result
             and result.mode != "UNAVAILABLE"
         ):
-            result.detail = (result.detail or "") + f" | FMP budget exhausted ({budget.used}/{settings.fmp_daily_budget})"
+            result.detail = (result.detail or "") + (
+                f" | FMP budget exhausted ({budget.used}/{settings.fmp_daily_budget})"
+            )
     if result is None or result.mode == "UNAVAILABLE" or not result.data:
         result = stub.stub_fundamentals(ticker)
 

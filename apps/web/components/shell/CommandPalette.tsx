@@ -18,8 +18,11 @@ const SUGGESTIONS: { value: string; label: string }[] = [
   { value: "AAPL NEWS", label: "AAPL NEWS — headlines" },
   { value: "WL", label: "WL — watchlist" },
   { value: "MACRO CPIAUCSL", label: "MACRO CPIAUCSL — CPI series" },
+  { value: "ECO FEDFUNDS", label: "ECO FEDFUNDS — Fed funds (alias)" },
   { value: "NEWS", label: "NEWS — market headlines" },
+  { value: "AAPL N", label: "AAPL N — news (alias)" },
   { value: "CMD", label: "CMD — cheat sheet" },
+  { value: "HELP", label: "HELP — cheat sheet (alias)" },
 ];
 
 function loadHistory(): string[] {

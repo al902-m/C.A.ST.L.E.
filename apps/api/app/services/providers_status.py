@@ -22,9 +22,13 @@ def build_provider_status(settings: Settings, cache: SQLiteTTLCache) -> dict[str
         {
             "name": "finnhub",
             "configured": settings.finnhub_configured,
-            "role": "news + quote fallback",
+            "role": "news + quote fallback (candles paid-only)",
             "status": "ready" if settings.finnhub_configured else "stub",
-            "detail": None if settings.finnhub_configured else "Set FINNHUB_API_KEY",
+            "detail": (
+                "Configured — /stock/candle is paid-tier; quotes/news free"
+                if settings.finnhub_configured
+                else "Set FINNHUB_API_KEY"
+            ),
             "remaining_budget": None,
         },
         {

@@ -85,6 +85,38 @@ def stub_fundamentals(ticker: str) -> ProviderResult:
             "employees": 10000,
             "website": None,
             "exchange": "NASDAQ",
+            "cik": None,
+            "ratios": {
+                "pe": 25.0,
+                "eps": 4.0,
+                "beta": 1.1,
+                "dividend_yield": 0.5,
+                "price_to_book": 8.0,
+                "roe": 0.22,
+                "roa": 0.12,
+                "debt_to_equity": 0.8,
+                "current_ratio": 1.4,
+                "profit_margin": 0.18,
+            },
+            "statements": [
+                {
+                    "period": str(2020 + i),
+                    "revenue": 8_000_000_000 + i * 500_000_000,
+                    "gross_profit": 3_500_000_000 + i * 200_000_000,
+                    "operating_income": 2_000_000_000 + i * 150_000_000,
+                    "net_income": 1_500_000_000 + i * 100_000_000,
+                    "eps": 3.0 + i * 0.25,
+                }
+                for i in range(5)
+            ],
+            "filings": [
+                {
+                    "form": "10-K",
+                    "filed_at": "2025-11-01",
+                    "url": "https://www.sec.gov/",
+                    "title": "10-K",
+                }
+            ],
         },
         provider="stub",
         mode="STUB",
@@ -105,8 +137,10 @@ def stub_news(ticker: str | None) -> ProviderResult:
                     "url": None,
                     "published_at": utcnow_iso(),
                     "summary": "Configure FINNHUB_API_KEY for live news.",
+                    "sentiment": 0.1,
                 }
             ],
+            "sentiment": 0.1,
         },
         provider="stub",
         mode="STUB",

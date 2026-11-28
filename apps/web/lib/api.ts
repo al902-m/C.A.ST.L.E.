@@ -5,6 +5,7 @@ import type {
   NewsResponse,
   ProviderStatusResponse,
   QuoteResponse,
+  YieldCurveResponse,
 } from "@castle/shared";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -42,6 +43,10 @@ export function fetchNews(ticker?: string | null) {
 
 export function fetchMacroSeries(seriesId: string) {
   return getJson<MacroSeriesResponse>(`/v1/macro/series/${encodeURIComponent(seriesId)}`);
+}
+
+export function fetchYieldCurve() {
+  return getJson<YieldCurveResponse>("/v1/macro/yield-curve");
 }
 
 export function fetchProviderStatus() {
