@@ -1,7 +1,7 @@
 # Build relocatable Windows sidecars into apps/desktop/resources-build
 # for electron-builder extraResources. Run on windows-latest (or local Win).
 # Usage:  powershell -File scripts\pack-win-resources.ps1
-# ASCII-only strings (avoid em-dash / ellipsis — breaks Windows PowerShell parsing).
+# ASCII-only strings (avoid em-dash / ellipsis; they break Windows PowerShell parsing).
 
 $ErrorActionPreference = "Stop"
 $Root = Resolve-Path (Join-Path $PSScriptRoot "..")
