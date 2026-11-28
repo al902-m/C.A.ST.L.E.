@@ -87,9 +87,9 @@ export function DockWorkspace() {
   );
 
   return (
-    <div className="castle-dock flex-1 min-h-0">
+    <div className="castle-dock flex-1 min-h-0 min-w-0 w-full overflow-hidden">
       <DockviewReact
-        className="h-full w-full"
+        className="h-full w-full min-h-0 min-w-0"
         theme={themeDark}
         components={components}
         onReady={onReady}

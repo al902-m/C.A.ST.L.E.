@@ -32,6 +32,9 @@ exports.default = async function afterPack(context) {
     [FuseV1Options.EnableEmbeddedAsarIntegrityValidation]: false,
     [FuseV1Options.OnlyLoadAppFromAsar]: true,
     [FuseV1Options.LoadBrowserProcessSpecificV8Snapshot]: false,
+    // Keep false: shell HTML loads via castle:// (shell-protocol.js), not file://.
+    // Enabling this would widen file:// privileges; disabling without a custom
+    // protocol blanks loadFile() pages from app.asar (v0.12.0 disclaimer bug).
     [FuseV1Options.GrantFileProtocolExtraPrivileges]: false,
   });
 
