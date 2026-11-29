@@ -11,16 +11,14 @@ import re
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from typing import Any
-from urllib.parse import quote_plus, urlparse
 
 import defusedxml.ElementTree as ET
 import httpx
 
 from app.providers.base import ProviderResult
 
-# Google News RSS search is a public feed URL (keyless). Treated as a headline
-# proxy, not surveillance. Label provenance clearly in responses.
-_GNEWS_HOST = "news.google.com"
+# Fixed origin — query text only ever becomes a query param (not host/path).
+_GNEWS_ORIGIN = "https://news.google.com"
 _GNEWS_PATH = "/rss/search"
 
 # BBC Business RSS — keyless public feed (market/general fallback)
@@ -51,19 +49,10 @@ def _item_id(url: str | None, title: str) -> str:
     return "rss-" + hashlib.sha1(basis, usedforsecurity=False).hexdigest()[:12]
 
 
-def _gnews_search_url(query: str) -> str:
-    """Build Google News RSS URL; refuse anything that leaves news.google.com."""
+def _normalize_keyword(query: str) -> str:
     q = (query or "markets").strip() or "markets"
     # Cap length — callers already validate search q; belt-and-suspenders here.
-    q = q[:80]
-    url = (
-        f"https://{_GNEWS_HOST}{_GNEWS_PATH}"
-        f"?q={quote_plus(q)}&hl=en-US&gl=US&ceid=US:en"
-    )
-    parsed = urlparse(url)
-    if parsed.scheme != "https" or parsed.hostname != _GNEWS_HOST:
-        raise ValueError("refusing non-Google-News RSS URL")
-    return url
+    return q[:80]
 
 
 def _parse_rss(xml_text: str, *, vector: str = "rss") -> list[dict[str, Any]]:
@@ -128,21 +117,23 @@ def _parse_rss(xml_text: str, *, vector: str = "rss") -> list[dict[str, Any]]:
 
 async def fetch_keyword_rss(query: str) -> ProviderResult:
     """Search-style public RSS for a ticker or event keyword."""
-    q = (query or "markets").strip() or "markets"
-    try:
-        url = _gnews_search_url(q)
-    except ValueError as exc:
-        return ProviderResult(
-            data={"items": []},
-            provider="public_rss",
-            mode="UNAVAILABLE",
-            detail=f"Public RSS URL refused: {exc}",
-        )
+    q = _normalize_keyword(query)
     # Short timeout — free upstreams must not stall SOC / AWARE (Al: sluggish = defect)
-    async with httpx.AsyncClient(timeout=8.0, follow_redirects=True) as client:
+    # base_url is a fixed constant; user input is only a query param (no SSRF host/path).
+    async with httpx.AsyncClient(
+        base_url=_GNEWS_ORIGIN,
+        timeout=8.0,
+        follow_redirects=True,
+    ) as client:
         try:
             resp = await client.get(
-                url,
+                _GNEWS_PATH,
+                params={
+                    "q": q,
+                    "hl": "en-US",
+                    "gl": "US",
+                    "ceid": "US:en",
+                },
                 headers={
                     "User-Agent": _UA,
                     "Accept": "application/rss+xml, application/xml, text/xml, */*",
