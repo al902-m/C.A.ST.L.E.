@@ -105,6 +105,11 @@ export function CommandPalette() {
   const [query, setQuery] = useState("");
   const [history, setHistory] = useState<string[]>([]);
   const [remoteHits, setRemoteHits] = useState<SymbolHit[]>([]);
+  const [searchMeta, setSearchMeta] = useState<{
+    mode?: string;
+    detail?: string;
+    provider?: string;
+  } | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -112,6 +117,7 @@ export function CommandPalette() {
       setHistory(loadHistory());
       setQuery("");
       setRemoteHits([]);
+      setSearchMeta(null);
       const id = window.setTimeout(() => {
         inputRef.current?.focus();
         inputRef.current?.select();
@@ -152,6 +158,7 @@ export function CommandPalette() {
   useEffect(() => {
     if (!token || token.trim().length < 2) {
       setRemoteHits([]);
+      setSearchMeta(null);
       return;
     }
     const ac = new AbortController();
@@ -165,9 +172,19 @@ export function CommandPalette() {
               exchange: r.exchange ?? undefined,
             })),
           );
+          setSearchMeta({
+            mode: res.meta?.mode,
+            detail: res.meta?.detail,
+            provider: res.meta?.provider,
+          });
         })
         .catch(() => {
-          /* keep local catalog */
+          setRemoteHits([]);
+          setSearchMeta({
+            mode: "UNAVAILABLE",
+            detail: "Symbol search request failed — showing local catalog only",
+            provider: "client",
+          });
         });
     }, 180);
     return () => {
@@ -285,7 +302,7 @@ export function CommandPalette() {
             ref={inputRef}
             value={query}
             onValueChange={setQuery}
-            placeholder={`${activeTicker} GP · Apple · NVDA DES`}
+            placeholder={`${activeTicker} GP · EMP.A · Nestle · NVDA DES`}
             className="flex-1 bg-transparent outline-none py-3 text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
             autoFocus
           />
@@ -294,19 +311,29 @@ export function CommandPalette() {
 
         <Command.List className="max-h-80 overflow-auto p-1">
           <Command.Empty className="px-3 py-4 text-[var(--text-muted)] text-[13px]">
-            Ticker, issuer name, or mnemonic — e.g. Apple, AAPL GP, EQS
+            {searchMeta?.mode === "UNAVAILABLE"
+              ? `No symbols · lookup degraded (${searchMeta.detail || "provider error"})`
+              : token && token.trim().length >= 2 && symbolHits.length === 0
+                ? `No match for “${token.trim()}” — try ticker, issuer name, or venue suffix (e.g. EMP.A, Nestle, 7203.T)`
+                : "Ticker, issuer name, or mnemonic — e.g. Apple, EMP.A, Nestle, AAPL GP"}
           </Command.Empty>
+
+          {searchMeta?.mode === "UNAVAILABLE" && symbolHits.length === 0 && (
+            <div className="px-3 py-2 text-[11px] tracking-wide text-[var(--accent-amber)]">
+              SEARCH DEGRADED · {searchMeta.detail || "provider unavailable"}
+            </div>
+          )}
 
           {symbolHits.length > 0 && (
             <Command.Group heading="Symbols · ticker ↔ company">
               {symbolHits.map((h) => (
                 <Command.Item
-                  key={h.ticker}
-                  value={`sym:${h.ticker}:${h.name}`}
+                  key={`${h.ticker}|${h.exchange || ""}`}
+                  value={`sym:${h.ticker}:${h.exchange || ""}:${h.name}`}
                   onSelect={() => selectSymbol(h)}
                   className="castle-cmd-item"
                 >
-                  <span className="text-[var(--accent-amber)] w-14 inline-block shrink-0">
+                  <span className="text-[var(--accent-amber)] w-[5.5rem] inline-block shrink-0 truncate">
                     {h.ticker}
                   </span>
                   <span className="truncate text-[var(--text-primary)]">{h.name}</span>

@@ -8,7 +8,10 @@ export type SymbolHit = {
   exchange?: string;
 };
 
-/** Popular US / liquid names — keep lean for palette latency. */
+/** Popular global / liquid names — keep lean for palette latency.
+ * Includes Canadian dual-class (EMP.A) and major non-US listings so CMD
+ * resolves without waiting on the API.
+ */
 export const SYMBOL_CATALOG: SymbolHit[] = [
   { ticker: "AAPL", name: "Apple Inc.", exchange: "NASDAQ" },
   { ticker: "MSFT", name: "Microsoft Corporation", exchange: "NASDAQ" },
@@ -55,7 +58,17 @@ export const SYMBOL_CATALOG: SymbolHit[] = [
   { ticker: "MU", name: "Micron Technology Inc.", exchange: "NASDAQ" },
   { ticker: "UBER", name: "Uber Technologies Inc.", exchange: "NYSE" },
   { ticker: "ABNB", name: "Airbnb Inc.", exchange: "NASDAQ" },
-  { ticker: "SHOP", name: "Shopify Inc.", exchange: "NYSE" },
+  { ticker: "SHOP", name: "Shopify Inc.", exchange: "NASDAQ" },
+  { ticker: "SHOP.TO", name: "Shopify Inc.", exchange: "TSX" },
+  { ticker: "EMP.A", name: "Empire Company Limited", exchange: "TSX" },
+  { ticker: "EMP.A.TO", name: "Empire Company Limited", exchange: "TSX" },
+  { ticker: "RCI.B", name: "Rogers Communications Inc. Class B", exchange: "TSX" },
+  { ticker: "CTC.A", name: "Canadian Tire Corporation Class A", exchange: "TSX" },
+  { ticker: "CCL.B", name: "CCL Industries Inc. Class B", exchange: "TSX" },
+  { ticker: "RY.TO", name: "Royal Bank of Canada", exchange: "TSX" },
+  { ticker: "TD.TO", name: "Toronto-Dominion Bank", exchange: "TSX" },
+  { ticker: "CNR.TO", name: "Canadian National Railway", exchange: "TSX" },
+  { ticker: "ENB.TO", name: "Enbridge Inc.", exchange: "TSX" },
   { ticker: "SQ", name: "Block Inc.", exchange: "NYSE" },
   { ticker: "PYPL", name: "PayPal Holdings Inc.", exchange: "NASDAQ" },
   { ticker: "COIN", name: "Coinbase Global Inc.", exchange: "NASDAQ" },
@@ -93,10 +106,19 @@ export const SYMBOL_CATALOG: SymbolHit[] = [
   { ticker: "NVO", name: "Novo Nordisk A/S", exchange: "NYSE" },
   { ticker: "ASML", name: "ASML Holding N.V.", exchange: "NASDAQ" },
   { ticker: "SAP", name: "SAP SE", exchange: "NYSE" },
+  { ticker: "SAP.DE", name: "SAP SE", exchange: "XETRA" },
   { ticker: "TM", name: "Toyota Motor Corporation", exchange: "NYSE" },
+  { ticker: "7203.T", name: "Toyota Motor Corporation", exchange: "TSE" },
   { ticker: "SONY", name: "Sony Group Corporation", exchange: "NYSE" },
   { ticker: "BP", name: "BP p.l.c.", exchange: "NYSE" },
+  { ticker: "BP.L", name: "BP p.l.c.", exchange: "LSE" },
   { ticker: "SHEL", name: "Shell plc", exchange: "NYSE" },
+  { ticker: "SHEL.L", name: "Shell plc", exchange: "LSE" },
+  { ticker: "NESN.SW", name: "Nestlé S.A.", exchange: "SIX" },
+  { ticker: "NSRGY", name: "Nestlé S.A.", exchange: "OTC" },
+  { ticker: "0700.HK", name: "Tencent Holdings Limited", exchange: "HKEX" },
+  { ticker: "TCEHY", name: "Tencent Holdings Limited", exchange: "OTC" },
+  { ticker: "9988.HK", name: "Alibaba Group Holding", exchange: "HKEX" },
   { ticker: "TSM", name: "Taiwan Semiconductor Manufacturing", exchange: "NYSE" },
   { ticker: "SMCI", name: "Super Micro Computer Inc.", exchange: "NASDAQ" },
   { ticker: "ARM", name: "Arm Holdings plc", exchange: "NASDAQ" },
@@ -110,15 +132,23 @@ export const SYMBOL_CATALOG: SymbolHit[] = [
   { ticker: "MDB", name: "MongoDB Inc.", exchange: "NASDAQ" },
 ];
 
+/** EMP.A ↔ EMP-A ↔ EMP/A ↔ EMP.A.TO for dual-class / venue suffixes. */
+function normClass(sym: string): string {
+  return sym.toUpperCase().replace(/-/g, ".").replace(/\//g, ".");
+}
+
 function scoreHit(hit: SymbolHit, q: string): number {
   const t = hit.ticker.toUpperCase();
   const n = hit.name.toUpperCase();
-  if (t === q) return 1000;
+  const tn = normClass(t);
+  const qn = normClass(q);
+  if (t === q || tn === qn) return 1000;
+  if (tn.startsWith(`${qn}.`) || qn.startsWith(`${tn}.`)) return 950;
   if (t.startsWith(q)) return 800 - t.length;
   if (n.startsWith(q)) return 600;
   const words = n.split(/[\s,.&/-]+/).filter(Boolean);
   if (words.some((w) => w.startsWith(q))) return 500;
-  if (t.includes(q)) return 300;
+  if (t.includes(q) || tn.includes(qn)) return 300;
   if (n.includes(q)) return 200 + (n.indexOf(q) === 0 ? 50 : 0);
   return 0;
 }
@@ -142,11 +172,12 @@ export function mergeSymbolHits(
   const seen = new Set<string>();
   const out: SymbolHit[] = [];
   for (const h of [...local, ...remote]) {
-    const key = h.ticker.toUpperCase();
+    // Homonyms: same ticker on TSX vs NEO stay distinct
+    const key = `${h.ticker.toUpperCase()}|${(h.exchange || "").toUpperCase()}`;
     if (seen.has(key)) continue;
     seen.add(key);
     out.push({
-      ticker: key,
+      ticker: h.ticker.toUpperCase(),
       name: h.name,
       exchange: h.exchange,
     });

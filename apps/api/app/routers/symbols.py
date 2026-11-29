@@ -17,5 +17,5 @@ async def symbols_search(
     settings: Settings = Depends(settings_dep),
     cache: SQLiteTTLCache = Depends(get_cache),
 ) -> dict:
-    """CMD autocomplete — ticker ↔ company (SEC company_tickers, keyless)."""
+    """CMD autocomplete — ticker ↔ company across global exchanges (free providers)."""
     return await symbols_svc.search_symbols(settings, cache, q, limit=limit)
