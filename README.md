@@ -188,7 +188,7 @@ Signup links: project **castle-api-keys** sheet.
 | `OPENFIGI_API_KEY` | Optional FIGI mapping |
 | `AISSTREAM_API_KEY` | Optional AIS primary (else Open Waters keyless) |
 | `NASA_FIRMS_MAP_KEY` | Optional HAZ active fires (NASA FIRMS free MAP_KEY) |
-| `CLOUDFLARE_API_TOKEN` | Optional GEO/RISK internet outages (Radar Read) |
+| `CLOUDFLARE_API_TOKEN` | Optional **NET / OUTAGE / RADAR** (+ GEO/RISK) — Radar Read; Cloud Agent Secret name `cloudflare` also accepted |
 | `ACLED_EMAIL` / `ACLED_PASSWORD` | Optional GEO/CONFLICT structured events (myACLED) |
 | `UCDP_ACCESS_TOKEN` | Optional GEO/CONFLICT research-grade GED |
 
@@ -197,7 +197,7 @@ Signup links: project **castle-api-keys** sheet.
 ## Shell / CMD
 
 - `/` or `⌘/Ctrl+K` opens the command palette (`cmdk`)
-- Mnemonics: `AAPL GP`, `MSFT DES`, `WL`, `MACRO CPIAUCSL`, `NEWS`, `HAZ`, `WX`, `AIS`, `AIR`, `CRYPTO`, `EQS`, `AAPL COMP`, `PORT`, `GEO`, `CONFLICT`, `RISK`, `OVERLAP`, `AAPL SOC`, `AWARE`, `THREAT`, `ASM`
+- Mnemonics: `AAPL GP`, `MSFT DES`, `WL`, `MACRO CPIAUCSL`, `NEWS`, `HAZ`, `WX`, `AIS`, `AIR`, `CRYPTO`, `EQS`, `AAPL COMP`, `PORT`, `GEO`, `CONFLICT`, `RISK`, `OVERLAP`, `NET`, `OUTAGE`, `RADAR`, `AAPL SOC`, `AWARE`, `THREAT`, `ASM`
 - Multi-pane layout via **dockview** (persisted in `localStorage`)
 - Status strip: WS health, cache honesty, provider badges
 - Panels call FastAPI only (PORT notepad is browser `localStorage`)
@@ -219,6 +219,7 @@ Signup links: project **castle-api-keys** sheet.
 | COMP | Curated peer map / FMP stock-peers (≤1 call) + cache-only peer FA | industry-cache / stub |
 | PORT | localStorage notepad | — (not OMS) |
 | GEO / CONFLICT | GDELT DOC (keyless) + Finnhub keywords (+ ACLED / UCDP / Radar when keys SET) | open-source / delayed badge |
+| NET / OUTAGE / RADAR | Cloudflare Radar outages + country rollup map | graceful if token missing |
 | RISK / OVERLAP | Normalized HAZ+WX+AIS+GEO multi-source map | category toggles + stacked overlap badges |
 | SOC | Finnhub company news + public RSS proxies | UNAVAILABLE for X / Reddit (no paid social) |
 | AWARE | News/RSS burst + RISK + HAZ + AIS heat | cache-first score 0–100 |

@@ -68,6 +68,9 @@ const PANEL_IDS: Record<Exclude<Mnemonic, "CMD">, string> = {
   IDX: "idx",
   FX: "fx",
   OB: "ob",
+  NET: "net",
+  OUTAGE: "net",
+  RADAR: "net",
 };
 
 /** Modules that should not rewrite the active equity ticker. */
@@ -86,6 +89,9 @@ const NO_ACTIVE_TICKER = new Set<Mnemonic>([
   "EXCH",
   "IDX",
   "FX",
+  "NET",
+  "OUTAGE",
+  "RADAR",
 ]);
 
 function panelTitle(mnemonic: Mnemonic, ticker: string | null, args?: string[]): string {
@@ -111,6 +117,10 @@ function panelTitle(mnemonic: Mnemonic, ticker: string | null, args?: string[]):
       }
       return `OB · ${a0}`;
     }
+    case "NET":
+    case "OUTAGE":
+    case "RADAR":
+      return "NET · OUTAGE · RADAR";
     case "HAZ":
       return "HAZ";
     case "WX":

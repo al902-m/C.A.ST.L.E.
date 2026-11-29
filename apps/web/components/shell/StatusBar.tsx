@@ -147,6 +147,7 @@ export function TopStrip({ onOpenBriefing }: { onOpenBriefing?: () => void }) {
               "PORT",
               "GEO",
               "RISK",
+              "NET",
               "SOC",
               "AWARE",
               "THREAT",

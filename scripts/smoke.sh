@@ -53,6 +53,9 @@ curl -sS "${BASE}/v1/risk" | python3 -c 'import sys,json; d=json.load(sys.stdin)
 echo "== GET /v1/risk?categories=GEOPOLITICAL =="
 curl -sS "${BASE}/v1/risk?categories=GEOPOLITICAL" | python3 -c 'import sys,json; d=json.load(sys.stdin); print({"events":len(d.get("events")or[]),"meta":d.get("meta")})'
 
+echo "== GET /v1/net =="
+curl -sS "${BASE}/v1/net" | python3 -c 'import sys,json; d=json.load(sys.stdin); print({"configured":d.get("configured"),"events":len(d.get("events")or[]),"countries":len(d.get("countries")or[]),"meta":d.get("meta")})'
+
 echo "== GET /v1/social?ticker=AAPL =="
 curl -sS "${BASE}/v1/social?ticker=AAPL" | python3 -c 'import sys,json; d=json.load(sys.stdin); print({"items":len(d.get("items")or[]),"vectors":[(v.get("id"),v.get("mode"),v.get("available")) for v in (d.get("vectors")or[])],"meta":d.get("meta")})'
 

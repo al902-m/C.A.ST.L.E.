@@ -30,6 +30,9 @@ MNEMONICS = (
     "IDX",
     "FX",
     "OB",
+    "NET",
+    "OUTAGE",
+    "RADAR",
 )
 
 RISK_CATEGORIES = ("NATURAL", "GEOPOLITICAL", "MARITIME", "WEATHER")
@@ -82,6 +85,9 @@ MNEMONIC_ALIASES = {
     "ORDERBOOK": "OB",
     "TAPE": "OB",
     "TRADES": "OB",
+    "OUTAGES": "NET",
+    "CONNECTIVITY": "NET",
+    "CF": "NET",
 }
 
 

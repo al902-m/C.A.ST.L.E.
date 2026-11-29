@@ -163,12 +163,15 @@ def build_provider_status(settings: Settings, cache: SQLiteTTLCache) -> dict[str
         {
             "name": "cf_radar",
             "configured": settings.cloudflare_radar_configured,
-            "role": "GEO/RISK internet outage annotations",
+            "role": "NET / OUTAGE / RADAR (+ GEO/RISK) connectivity stress",
             "status": "ready" if settings.cloudflare_radar_configured else "unavailable",
             "detail": (
-                "CLOUDFLARE_API_TOKEN=SET (Radar Read)"
+                "CLOUDFLARE_API_TOKEN=SET (Radar Read; accepts Cloud Agent secret `cloudflare`)"
                 if settings.cloudflare_radar_configured
-                else "CLOUDFLARE_API_TOKEN=MISSING — free Radar token at dash.cloudflare.com"
+                else (
+                    "CLOUDFLARE_API_TOKEN / cloudflare=MISSING — "
+                    "Radar Read token at dash.cloudflare.com or Cloud Agent Secrets name `cloudflare`"
+                )
             ),
             "remaining_budget": None,
         },

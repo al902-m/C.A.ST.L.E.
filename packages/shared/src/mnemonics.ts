@@ -27,6 +27,9 @@ export const MNEMONICS = [
   "IDX",
   "FX",
   "OB",
+  "NET",
+  "OUTAGE",
+  "RADAR",
 ] as const;
 
 export type Mnemonic = (typeof MNEMONICS)[number];
@@ -106,6 +109,9 @@ export const MNEMONIC_ALIASES: Record<string, Mnemonic> = {
   ORDERBOOK: "OB",
   TAPE: "OB",
   TRADES: "OB",
+  OUTAGES: "NET",
+  CONNECTIVITY: "NET",
+  CF: "NET",
 };
 
 export const MNEMONIC_LABELS: Record<Mnemonic, string> = {
@@ -136,6 +142,9 @@ export const MNEMONIC_LABELS: Record<Mnemonic, string> = {
   IDX: "Country / region equity indices",
   FX: "Forex majors + ECB reference",
   OB: "Order book / trade tape · venue activity",
+  NET: "Connectivity / internet outages (Cloudflare Radar)",
+  OUTAGE: "Outages alias → NET",
+  RADAR: "Radar alias → NET",
 };
 
 /** Phase 1–4 equity/core modules (unchanged behaviour). */
@@ -155,6 +164,9 @@ export const SOCIAL_MNEMONICS = ["SOC", "AWARE", "THREAT", "ASM"] as const;
 
 /** Market coverage boards (free delayed Stooq / Frankfurter + OB tape). */
 export const MARKET_MNEMONICS = ["EXCH", "IDX", "FX", "OB"] as const;
+
+/** Connectivity / internet infrastructure stress (Cloudflare Radar). */
+export const NET_MNEMONICS = ["NET", "OUTAGE", "RADAR"] as const;
 
 export function resolveMnemonic(token: string): Mnemonic | null {
   const upper = token.trim().toUpperCase();

@@ -124,18 +124,24 @@ async def fetch_outages(settings: Settings, *, limit: int = 30) -> ProviderResul
             continue
         locs = ann.get("locations") or []
         loc_code = locs[0] if locs else None
-        if not loc_code and ann.get("locationsDetails"):
-            detail0 = (ann.get("locationsDetails") or [{}])[0]
-            loc_code = detail0.get("code") if isinstance(detail0, dict) else None
+        loc_name = None
+        details = ann.get("locationsDetails") or []
+        if isinstance(details, list) and details:
+            detail0 = details[0] if isinstance(details[0], dict) else {}
+            if not loc_code:
+                loc_code = detail0.get("code")
+            loc_name = detail0.get("name")
         lat, lon = _loc_centroid(str(loc_code) if loc_code else None)
         outage = ann.get("outage") or {}
         cause = outage.get("outageCause") if isinstance(outage, dict) else None
         otype = outage.get("outageType") if isinstance(outage, dict) else None
         desc = ann.get("description") or ann.get("scope") or "Internet outage"
-        title = f"{loc_code or 'GLOBAL'} · {desc}"[:140]
+        region = loc_name or loc_code or "GLOBAL"
+        title = f"{region} · {desc}"[:140]
         sev = "ELEVATED" if otype in ("NATIONWIDE", "REGIONAL") else "WATCH"
         if cause in ("MILITARY_ACTION", "GOVERNMENT_DIRECTED", "CYBERATTACK", "BLOCKING"):
             sev = "ALERT"
+        asns = ann.get("asns") or []
         events.append(
             {
                 "id": f"cf-{ann.get('id') or title}",
@@ -145,6 +151,7 @@ async def fetch_outages(settings: Settings, *, limit: int = 30) -> ProviderResul
                 "lat": lat,
                 "lon": lon,
                 "started_at": ann.get("startDate"),
+                "ended_at": ann.get("endDate"),
                 "source": "cf_radar",
                 "url": ann.get("linkedUrl") or "https://radar.cloudflare.com/",
                 "summary": (
@@ -154,6 +161,9 @@ async def fetch_outages(settings: Settings, *, limit: int = 30) -> ProviderResul
                 "outage_cause": cause,
                 "outage_type": otype,
                 "location_code": loc_code,
+                "location_name": loc_name,
+                "scope": ann.get("scope"),
+                "asns": asns[:8] if isinstance(asns, list) else [],
             }
         )
 

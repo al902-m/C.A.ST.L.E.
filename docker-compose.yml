@@ -29,7 +29,9 @@ services:
       OPENFIGI_API_KEY: ${OPENFIGI_API_KEY:-}
       AISSTREAM_API_KEY: ${AISSTREAM_API_KEY:-}
       NASA_FIRMS_MAP_KEY: ${NASA_FIRMS_MAP_KEY:-}
-      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+      # Prefer CLOUDFLARE_API_TOKEN; fall back to Cloud Agent Secret name `cloudflare`
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-${cloudflare:-}}
+      cloudflare: ${cloudflare:-}
       ACLED_EMAIL: ${ACLED_EMAIL:-}
       ACLED_PASSWORD: ${ACLED_PASSWORD:-}
       UCDP_ACCESS_TOKEN: ${UCDP_ACCESS_TOKEN:-}
