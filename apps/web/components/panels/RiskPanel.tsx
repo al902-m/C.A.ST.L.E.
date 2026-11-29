@@ -114,6 +114,14 @@ export function RiskPanel(props: Props) {
         <Skeleton rows={12} />
       ) : (
         <div className="h-full flex flex-col font-mono text-[13px] min-h-0">
+          <div
+            className="px-2 py-1 border-b text-[10px] tracking-[0.14em] text-[var(--text-muted)] shrink-0"
+            style={{ borderColor: "var(--border-subtle)" }}
+          >
+            {mode === "geo"
+              ? "GEO · conflict plot · OLED basemap · wheel/drag zoom"
+              : "RISK · overlap plot · category filter · OLED basemap"}
+          </div>
           {/* Category toggles — dense terminal strip, not pills */}
           <div
             className="flex items-center gap-0 border-b shrink-0 text-[11px] tracking-wider"

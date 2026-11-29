@@ -4,22 +4,31 @@ import { useCallback, useEffect, useState } from "react";
 
 const STORAGE_KEY = "castle.onboarding.dismissed";
 
-const STEPS: { title: string; body: string }[] = [
+const STEPS: { title: string; purpose: string; body: string }[] = [
   {
-    title: "Workstation orientation",
-    body: "C.A.S.T.L.E. is a personal institutional-style research desk. Panels dock like a terminal workspace. Data may be open-source, delayed, or stubbed — treat freshness badges as authoritative. This is not investment advice and not a brokerage.",
+    title: "Workstation",
+    purpose: "Desk shell · research layout",
+    body: "C.A.S.T.L.E. is a personal institutional-style research desk. Panels dock like a terminal workspace. Data may be open-source, delayed, or stubbed — treat freshness badges as authoritative. Not investment advice; not a brokerage.",
+  },
+  {
+    title: "Top header strip",
+    purpose: "Module launch · active symbol context",
+    body: "Brand + active ticker set context for inheriting panels. Header codes: DES · GP · FA · NEWS (ticker-scoped; NEWS MARKET for general) · WL · MACRO · HAZ · WX · AIS · AIR · CRYPTO · EQS · COMP · PORT · GEO · RISK · SOC · AWARE · THREAT · EXCH · IDX · FX. Right side: BRIEFING · stream / cache / provider / clock.",
   },
   {
     title: "Command entry",
-    body: "Press Ctrl+K (⌘K) to open the command palette. Enter mnemonics such as AAPL DES, NEWS, GEO, RISK, WL, or MACRO. The active ticker appears in the top strip; many panels inherit it automatically.",
+    purpose: "Keyboard router · ticker ↔ issuer",
+    body: "Ctrl+K (⌘K) or / opens CMD. Enter mnemonics (AAPL DES, GEO, RISK) or type a company name / ticker for autocomplete. Selecting a symbol sets the active ticker; pair with a mnemonic to open a panel.",
   },
   {
     title: "Maps & overlays",
-    body: "GEO and RISK plot events on an equirectangular world basemap. Category toggles (NAT / GEO / MRT / WX) filter markers. Select a marker to highlight the corresponding row in the event list below.",
+    purpose: "Spatial risk · OLED basemap",
+    body: "GEO, RISK, WX, AIS, and AIR use the same dark equirectangular OLED basemap (wheel / +/− / drag). Category toggles filter RISK. WX WORLD picks a site. AIS/AIR plot vessels and aircraft — click a track for a detail strip.",
   },
   {
-    title: "Status & preferences",
-    body: "The bottom strip reports stream health, AUDIO, and GFX profiles. Desktop builds keep keys and prefs under your local AppData folder. You can reopen this briefing anytime via HELP in the bottom strip.",
+    title: "Status & reopen",
+    purpose: "Health strip · briefing access",
+    body: "Bottom strip: stream health, AUDIO, GFX. Desktop keys/prefs stay under local AppData. Reopen this briefing via BRIEFING in the top strip or bottom strip — not only HELP.",
   },
 ];
 
@@ -93,7 +102,9 @@ export function OnboardingTutorial({ forceOpen = false, onClose }: Props) {
           className="flex items-center justify-between gap-3 px-3 py-2 border-b text-[12px] tracking-wider"
           style={{ borderColor: "var(--border-subtle)" }}
         >
-          <span className="text-[var(--accent-amber)]">BRIEFING · {step + 1}/{STEPS.length}</span>
+          <span className="text-[var(--accent-amber)]">
+            BRIEFING · {step + 1}/{STEPS.length}
+          </span>
           <button
             type="button"
             className="text-[var(--text-muted)] hover:text-[var(--accent-amber)] tracking-wider"
@@ -103,7 +114,10 @@ export function OnboardingTutorial({ forceOpen = false, onClose }: Props) {
             DISMISS
           </button>
         </div>
-        <div className="px-4 py-4 space-y-3">
+        <div className="px-4 py-4 space-y-2">
+          <div className="text-[10px] tracking-[0.14em] text-[var(--text-muted)]">
+            {current.purpose}
+          </div>
           <h2
             id="castle-onboard-title"
             className="text-[14px] tracking-wider text-[var(--text-primary)]"

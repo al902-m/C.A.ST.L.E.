@@ -64,6 +64,9 @@ const PANEL_IDS: Record<Exclude<Mnemonic, "CMD">, string> = {
   AWARE: "aware",
   THREAT: "threat",
   ASM: "threat", // same dock panel as THREAT
+  EXCH: "exch",
+  IDX: "idx",
+  FX: "fx",
 };
 
 /** Modules that should not rewrite the active equity ticker. */
@@ -79,6 +82,9 @@ const NO_ACTIVE_TICKER = new Set<Mnemonic>([
   "CONFLICT",
   "RISK",
   "OVERLAP",
+  "EXCH",
+  "IDX",
+  "FX",
 ]);
 
 function panelTitle(mnemonic: Mnemonic, ticker: string | null, args?: string[]): string {
@@ -88,7 +94,14 @@ function panelTitle(mnemonic: Mnemonic, ticker: string | null, args?: string[]):
     case "MACRO":
       return `MACRO · ${args?.[0] || "CPIAUCSL"}`;
     case "NEWS":
+      if (args?.[0] === "MARKET" || args?.[0] === "*") return "NEWS · MARKET";
       return ticker ? `NEWS · ${ticker}` : "NEWS";
+    case "EXCH":
+      return "EXCH · VENUES";
+    case "IDX":
+      return args?.[0] ? `IDX · ${args[0]}` : "IDX";
+    case "FX":
+      return args?.[0] ? `FX · ${args[0]}` : "FX · USD";
     case "HAZ":
       return "HAZ";
     case "WX":
@@ -218,6 +231,22 @@ function panelParams(
     }
     return { ticker: resolvedTicker, context: "equity" };
   }
+  if (mnemonic === "NEWS") {
+    const a0 = (args?.[0] || "").toUpperCase();
+    if (a0 === "MARKET" || a0 === "*") {
+      return { scope: "market", ticker: null };
+    }
+    return { ticker: resolvedTicker, scope: "ticker" };
+  }
+  if (mnemonic === "EXCH") {
+    return {};
+  }
+  if (mnemonic === "IDX") {
+    return args?.[0] ? { region: args[0] } : {};
+  }
+  if (mnemonic === "FX") {
+    return args?.[0] ? { base: args[0] } : { base: "USD" };
+  }
   return { ticker: resolvedTicker };
 }
 
@@ -282,7 +311,11 @@ export function ShellProvider({ children }: { children: ReactNode }) {
 
       const id = PANEL_IDS[mnemonic];
       const resolvedTicker = (ticker || activeTicker).toUpperCase();
-      const title = panelTitle(mnemonic, ticker || null, args);
+      const titleTicker =
+        mnemonic === "NEWS" && args?.[0]?.toUpperCase() !== "MARKET" && args?.[0] !== "*"
+          ? resolvedTicker
+          : ticker || null;
+      const title = panelTitle(mnemonic, titleTicker, args);
       const params = panelParams(mnemonic, resolvedTicker, args, macroSeries);
       let panel = api.getPanel(id);
 

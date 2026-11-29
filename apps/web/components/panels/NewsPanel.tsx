@@ -10,12 +10,16 @@ import { fetchNews } from "@/lib/api";
 import { fmtTs, sentimentLabel } from "@/lib/format";
 import { PanelChrome, Skeleton } from "./PanelChrome";
 
-type Props = IDockviewPanelProps<{ ticker?: string }>;
+type Props = IDockviewPanelProps<{ ticker?: string; scope?: string }>;
 
 export function NewsPanel(props: Props) {
   const { activeTicker, setLastCacheHit, setLastProvider } = useShell();
-  const tickerParam = props.params?.ticker;
-  const ticker = (tickerParam || activeTicker || "").toUpperCase() || null;
+  const scopeParam = (props.params?.scope || "").toLowerCase();
+  const marketMode = scopeParam === "market";
+  // Ticker-scoped whenever an active symbol exists — unless NEWS MARKET
+  const ticker = marketMode
+    ? null
+    : (activeTicker || props.params?.ticker || "").toUpperCase() || null;
   const debouncedTicker = useDebouncedValue(ticker, 280);
   const [data, setData] = useState<NewsResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -51,10 +55,11 @@ export function NewsPanel(props: Props) {
 
   const companySent = sentimentLabel(data?.sentiment ?? null);
   const items = (data?.items ?? []).slice(0, 60);
+  const scoped = Boolean(debouncedTicker);
 
   return (
     <PanelChrome
-      title={debouncedTicker ? `NEWS · ${debouncedTicker}` : "NEWS"}
+      title={scoped ? `NEWS · ${debouncedTicker}` : "NEWS · MARKET"}
       meta={data?.meta}
       error={error}
     >
@@ -62,27 +67,38 @@ export function NewsPanel(props: Props) {
         <Skeleton rows={10} />
       ) : (
         <div className="h-full flex flex-col min-h-0">
-          {debouncedTicker && (
-            <div
-              className="flex items-center gap-2 px-3 py-1.5 border-b text-[11px] font-mono shrink-0"
-              style={{ borderColor: "var(--border-subtle)" }}
-            >
-              <span className="text-[var(--text-muted)] tracking-wider">SENTIMENT</span>
-              <span style={{ color: companySent.color }}>{companySent.text}</span>
-              {data?.sentiment != null && (
-                <span className="text-[var(--text-muted)] tabular">{data.sentiment.toFixed(3)}</span>
-              )}
-              {loading ? (
-                <span className="ml-auto text-[var(--text-muted)] tracking-wider">UPDATING</span>
-              ) : null}
-            </div>
-          )}
+          <div
+            className="flex items-center gap-2 px-3 py-1.5 border-b text-[10px] font-mono shrink-0 tracking-[0.14em]"
+            style={{ borderColor: "var(--border-subtle)" }}
+          >
+            <span className="text-[var(--text-muted)]">
+              {scoped
+                ? `SCOPE · ticker ${debouncedTicker} · company tape`
+                : "SCOPE · market · general headlines"}
+            </span>
+            {scoped && (
+              <>
+                <span className="text-[var(--text-muted)]">SENT</span>
+                <span style={{ color: companySent.color }}>{companySent.text}</span>
+                {data?.sentiment != null && (
+                  <span className="text-[var(--text-muted)] tabular">
+                    {data.sentiment.toFixed(3)}
+                  </span>
+                )}
+              </>
+            )}
+            {loading ? (
+              <span className="ml-auto text-[var(--text-muted)] tracking-wider">UPDATING</span>
+            ) : null}
+          </div>
           <div className="flex-1 min-h-0">
             <VirtualList
               items={items}
               rowHeight={56}
               empty={
-                <div className="px-3 py-4 text-[var(--text-muted)] font-mono text-[13px]">No headlines</div>
+                <div className="px-3 py-4 text-[var(--text-muted)] font-mono text-[13px]">
+                  No headlines
+                </div>
               }
               renderRow={(item: NewsItem) => {
                 const sent = sentimentLabel(item.sentiment);

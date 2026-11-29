@@ -254,6 +254,22 @@ def build_provider_status(settings: Settings, cache: SQLiteTTLCache) -> dict[str
             "detail": "Context-aware research desk ensemble — not a forecast",
             "remaining_budget": None,
         },
+        {
+            "name": "stooq",
+            "configured": True,
+            "role": "EXCH / IDX / FX delayed quotes (keyless)",
+            "status": "ready",
+            "detail": "Stooq CSV batch — indices, forex majors, linked exchange board",
+            "remaining_budget": None,
+        },
+        {
+            "name": "frankfurter",
+            "configured": True,
+            "role": "FX ECB reference rates (keyless)",
+            "status": "ready",
+            "detail": "Frankfurter / ECB daily reference — no API key",
+            "remaining_budget": None,
+        },
     ]
     return {
         "providers": providers,

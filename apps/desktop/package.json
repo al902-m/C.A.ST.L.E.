@@ -1,8 +1,8 @@
 {
   "name": "@castle/desktop",
-  "version": "0.12.3",
+  "version": "0.12.5",
   "private": true,
-  "description": "C.A.S.T.L.E. Windows Electron desktop (NSIS + sidecars + auto-update + audio + Phase 12 disclaimer/hardware; tip includes #14+#15; 0.12.3 existing-install Update/Remove/Reinstall); UI maps/onboarding/type polish",
+  "description": "C.A.S.T.L.E. Windows Electron desktop (NSIS + sidecars + auto-update + audio + Phase 12; tip 0.12.5 NEWS ticker-scope + EXCH/IDX/FX free boards + OLED maps/AIR detail)",
   "main": "main.js",
   "author": "C.A.S.T.L.E.",
   "scripts": {

@@ -21,7 +21,7 @@ import {
 import { useShell } from "./ShellContext";
 import { clearLayout } from "@/components/dock/layoutPersistence";
 
-export function TopStrip() {
+export function TopStrip({ onOpenBriefing }: { onOpenBriefing?: () => void }) {
   const {
     activeTicker,
     streamHealth,
@@ -150,6 +150,9 @@ export function TopStrip() {
               "SOC",
               "AWARE",
               "THREAT",
+              "EXCH",
+              "IDX",
+              "FX",
             ] as const
           ).map((m) => (
             <button
@@ -165,6 +168,17 @@ export function TopStrip() {
         </nav>
       </div>
       <div className="flex items-center gap-3 text-[var(--text-muted)] tabular shrink-0">
+        {onOpenBriefing ? (
+          <button
+            type="button"
+            onClick={onOpenBriefing}
+            className="px-2 py-0.5 border text-[11px] tracking-[0.16em] text-[var(--accent-amber)] hover:bg-[var(--bg-elevated)]"
+            style={{ borderColor: "var(--border-subtle)" }}
+            title="Orientation briefing · header map"
+          >
+            BRIEFING
+          </button>
+        ) : null}
         <span style={{ color: streamTone }}>WS·{streamHealth}</span>
         <span>{lastCacheHit ? "CACHE●" : "CACHE○"}</span>
         <span className="hidden md:inline">{lastProvider ? lastProvider.toUpperCase() : "—"}</span>
@@ -451,10 +465,11 @@ export function BottomStrip({ onOpenBriefing }: { onOpenBriefing?: () => void })
           <button
             type="button"
             onClick={onOpenBriefing}
-            className="text-[var(--text-muted)] hover:text-[var(--accent-amber)] tracking-wider"
-            title="Open orientation briefing"
+            className="px-1.5 py-0.5 border text-[var(--accent-amber)] hover:bg-[var(--bg-elevated)] tracking-[0.14em]"
+            style={{ borderColor: "var(--border-subtle)" }}
+            title="Orientation briefing · reopen anytime"
           >
-            HELP
+            BRIEFING
           </button>
         ) : null}
         <span className="truncate tracking-wide">
