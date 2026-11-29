@@ -511,6 +511,11 @@ function writeUserEnv(userDataPath, keys) {
     "FRED_API_KEY",
     "SEC_USER_AGENT",
     "AISSTREAM_API_KEY",
+    "NASA_FIRMS_MAP_KEY",
+    "CLOUDFLARE_API_TOKEN",
+    "ACLED_EMAIL",
+    "ACLED_PASSWORD",
+    "UCDP_ACCESS_TOKEN",
     "TWELVEDATA_API_KEY",
     "OPENFIGI_API_KEY",
   ];

@@ -5,16 +5,16 @@ from typing import Any
 
 from app.cache.sqlite_cache import SQLiteTTLCache
 from app.config import Settings
-from app.providers import eonet, gdacs, usgs
+from app.providers import eonet, firms, gdacs, usgs
 from app.providers.base import meta_dict
 from app.providers.concurrency import limited
 
 # Desk budget for cold HAZ — don't stall on a single slow free feed
-_HAZ_BUDGET_S = 6.0
+_HAZ_BUDGET_S = 8.0
 
 
 async def get_hazards(settings: Settings, cache: SQLiteTTLCache) -> dict[str, Any]:
-    key = "haz:combined:v1"
+    key = "haz:combined:v2"
     hit = cache.get(key)
     if hit:
         payload = dict(hit["payload"])
@@ -57,10 +57,12 @@ async def _fetch_and_store(
     settings: Settings, cache: SQLiteTTLCache, key: str
 ) -> dict[str, Any]:
     # Phase 12: CASTLE_FETCH_CONCURRENCY gates parallel upstreams (Intel Efficiency)
+    # FIRMS optional — UNAVAILABLE when MAP_KEY missing (does not break HAZ)
     tasks = {
         asyncio.create_task(limited(usgs.fetch_quakes()), name="usgs"): "usgs",
         asyncio.create_task(limited(eonet.fetch_events()), name="eonet"): "eonet",
         asyncio.create_task(limited(gdacs.fetch_events()), name="gdacs"): "gdacs",
+        asyncio.create_task(limited(firms.fetch_fires(settings)), name="firms"): "firms",
     }
     done, pending = await asyncio.wait(set(tasks), timeout=_HAZ_BUDGET_S)
     for task in pending:
@@ -87,7 +89,7 @@ async def _fetch_and_store(
         if result.detail:
             details.append(result.detail)
 
-    for name in ("usgs", "eonet", "gdacs"):
+    for name in ("usgs", "eonet", "gdacs", "firms"):
         if name not in finished_names:
             details.append(f"{name} budget-skip ({_HAZ_BUDGET_S:.0f}s)")
 
@@ -95,7 +97,7 @@ async def _fetch_and_store(
         return ev.get("occurred_at") or ""
 
     events.sort(key=_sort_key, reverse=True)
-    events = events[:80]
+    events = events[:100]
 
     provider = "+".join(providers) if providers else "hazards"
     mode = "LIVE" if providers else "UNAVAILABLE"

@@ -10,7 +10,7 @@ from typing import Any
 from app.cache.sqlite_cache import SQLiteTTLCache
 from app.config import Settings
 from app.mnemonics import RISK_CATEGORIES
-from app.providers import finnhub
+from app.providers import acled, cloudflare_radar, finnhub, gdelt, ucdp
 from app.providers.base import meta_dict
 from app.providers.concurrency import limited
 from app.services import ais as ais_svc
@@ -74,12 +74,13 @@ def _overlap_key(lat: float, lon: float, step: float = 4.0) -> str:
 def _categories_for_hazard(raw: dict[str, Any]) -> list[str]:
     cats: list[str] = ["NATURAL"]
     title = f"{raw.get('title') or ''} {raw.get('category') or ''} {raw.get('summary') or ''}"
+    src = str(raw.get("source") or "")
     if _CYCLONE_RE.search(title):
         cats.extend(["WEATHER", "MARITIME"])
-    elif _WEATHER_HAZ_RE.search(title):
+    elif _WEATHER_HAZ_RE.search(title) or src == "firms" or "wildfire" in title.lower():
         cats.append("WEATHER")
     # GDACS human-impact alerts may also be geopolitical when tagged as conflict-adjacent
-    if raw.get("source") == "gdacs" and re.search(r"human|displac|refugee", title, re.I):
+    if src == "gdacs" and re.search(r"human|displac|refugee", title, re.I):
         cats.append("GEOPOLITICAL")
     # unique preserve order
     seen: set[str] = set()
@@ -145,7 +146,43 @@ def _normalize_hazard(raw: dict[str, Any]) -> dict[str, Any]:
         "source": raw.get("source") or "hazards",
         "url": raw.get("url"),
         "summary": raw.get("summary"),
-        "provenance": "open-source · delayed (USGS/EONET/GDACS)",
+        "provenance": "open-source · delayed (USGS/EONET/GDACS/FIRMS)",
+    }
+
+
+def _normalize_geo_structured(raw: dict[str, Any], *, provenance: str) -> dict[str, Any]:
+    """ACLED / UCDP / Cloudflare Radar → risk event shape."""
+    cats = list(raw.get("category") or ["GEOPOLITICAL"])
+    if "GEOPOLITICAL" not in cats:
+        cats.insert(0, "GEOPOLITICAL")
+    # Cable cuts / outages near chokepoints → also MARITIME
+    summary = f"{raw.get('title') or ''} {raw.get('summary') or ''}"
+    if raw.get("source") == "cf_radar" and re.search(
+        r"cable|hormuz|suez|malacca|red\s*sea|routing", summary, re.I
+    ):
+        if "MARITIME" not in cats:
+            cats.append("MARITIME")
+    lat = raw.get("lat")
+    lon = raw.get("lon")
+    try:
+        lat_f = float(lat) if lat is not None else None
+        lon_f = float(lon) if lon is not None else None
+    except (TypeError, ValueError):
+        lat_f = lon_f = None
+    return {
+        "id": f"{raw.get('source')}-{raw.get('id')}",
+        "category": cats,
+        "title": raw.get("title") or "Geopolitical event",
+        "severity": raw.get("severity"),
+        "lat": lat_f,
+        "lon": lon_f,
+        "started_at": raw.get("started_at"),
+        "assets_hint": _assets_for(cats),
+        "routes_hint": _routes_for(lat_f, lon_f, cats),
+        "source": raw.get("source") or "geo",
+        "url": raw.get("url"),
+        "summary": raw.get("summary"),
+        "provenance": provenance,
     }
 
 
@@ -327,7 +364,7 @@ async def get_risk(
 ) -> dict[str, Any]:
     wanted = [c.upper() for c in (categories or list(RISK_CATEGORIES))]
     wanted = [c for c in wanted if c in RISK_CATEGORIES] or list(RISK_CATEGORIES)
-    cache_key = f"risk:v1:{','.join(sorted(wanted))}"
+    cache_key = f"risk:v2:{','.join(sorted(wanted))}"
     hit = cache.get(cache_key)
     if hit:
         payload = dict(hit["payload"])
@@ -341,11 +378,51 @@ async def get_risk(
         )
         return payload
 
+    # Soft-stale while geo upstreams refresh (GDELT/ACLED can be slow)
+    stale = cache.get_stale(cache_key, max_stale_seconds=1800)
+    if stale and stale.get("expired"):
+        payload = dict(stale["payload"])
+        payload["meta"] = meta_dict(
+            provider=stale.get("provider") or "cache",
+            mode="DELAYED",
+            cached=True,
+            fetched_at=stale["fetched_at"],
+            ttl_seconds=stale["ttl_seconds"],
+            detail="Stale RISK cache while upstream refresh pending",
+        )
+        asyncio.create_task(_refresh_risk(settings, cache, wanted, cache_key))
+        return payload
+
+    return await _fetch_and_store_risk(settings, cache, wanted, cache_key)
+
+
+async def _refresh_risk(
+    settings: Settings,
+    cache: SQLiteTTLCache,
+    wanted: list[str],
+    cache_key: str,
+) -> None:
+    try:
+        await _fetch_and_store_risk(settings, cache, wanted, cache_key)
+    except Exception:  # noqa: BLE001
+        return
+
+
+async def _fetch_and_store_risk(
+    settings: Settings,
+    cache: SQLiteTTLCache,
+    wanted: list[str],
+    cache_key: str,
+) -> dict[str, Any]:
     gathered = await asyncio.gather(
         limited(hazards_svc.get_hazards(settings, cache)),
         limited(weather_svc.get_weather(settings, cache)),
         limited(ais_svc.get_ais(settings, cache)),
         limited(finnhub.fetch_news(settings, None)),
+        limited(gdelt.fetch_geo_articles()),
+        limited(acled.fetch_events(settings)),
+        limited(ucdp.fetch_events(settings)),
+        limited(cloudflare_radar.fetch_outages(settings)),
         return_exceptions=True,
     )
     haz_p = gathered[0] if not isinstance(gathered[0], BaseException) else {"events": [], "meta": {}}
@@ -357,15 +434,29 @@ async def get_risk(
     }
     ais_p = gathered[2] if not isinstance(gathered[2], BaseException) else {"vessels": [], "meta": {}}
     news_r = gathered[3] if not isinstance(gathered[3], BaseException) else None
+    gdelt_r = gathered[4] if not isinstance(gathered[4], BaseException) else None
+    acled_r = gathered[5] if not isinstance(gathered[5], BaseException) else None
+    ucdp_r = gathered[6] if not isinstance(gathered[6], BaseException) else None
+    radar_r = gathered[7] if not isinstance(gathered[7], BaseException) else None
 
     events: list[dict[str, Any]] = []
     providers: list[str] = []
     details: list[str] = []
-    for label, raw in zip(("hazards", "weather", "ais", "news"), gathered):
+    labels = (
+        "hazards",
+        "weather",
+        "ais",
+        "news",
+        "gdelt",
+        "acled",
+        "ucdp",
+        "cf_radar",
+    )
+    for label, raw in zip(labels, gathered):
         if isinstance(raw, BaseException):
             details.append(f"{label} error: {type(raw).__name__}")
 
-    # NATURAL (+ multi-tag)
+    # NATURAL (+ multi-tag) including FIRMS via hazards
     if isinstance(haz_p, dict):
         for raw in haz_p.get("events") or []:
             events.append(_normalize_hazard(raw))
@@ -389,7 +480,7 @@ async def get_risk(
         if ais_p.get("meta"):
             providers.append(str(ais_p["meta"].get("provider") or "ais"))
 
-    # GEOPOLITICAL from keyword-filtered general news
+    # GEOPOLITICAL from keyword-filtered Finnhub headlines
     if news_r is not None and getattr(news_r, "mode", None) != "UNAVAILABLE":
         for item in (news_r.data or {}).get("items") or []:
             geo = _normalize_geo_news(item)
@@ -399,7 +490,69 @@ async def get_risk(
         if news_r.detail:
             details.append(news_r.detail)
     else:
-        details.append("geo news unavailable — Finnhub missing or error")
+        details.append("finnhub geo headlines unavailable")
+
+    # GDELT narrative velocity (keyless) — same place-hint path as Finnhub
+    if gdelt_r is not None and getattr(gdelt_r, "mode", None) != "UNAVAILABLE":
+        for item in (gdelt_r.data or {}).get("items") or []:
+            geo = _normalize_geo_news(item)
+            if geo:
+                geo["provenance"] = "open-source / delayed · GDELT DOC narrative (high recall)"
+                events.append(geo)
+        providers.append(gdelt_r.provider)
+        if gdelt_r.detail:
+            details.append(gdelt_r.detail)
+    else:
+        details.append(
+            gdelt_r.detail
+            if gdelt_r is not None and getattr(gdelt_r, "detail", None)
+            else "gdelt unavailable"
+        )
+
+    # ACLED structured conflict (optional myACLED)
+    if acled_r is not None and getattr(acled_r, "mode", None) != "UNAVAILABLE":
+        for raw in (acled_r.data or {}).get("events") or []:
+            events.append(
+                _normalize_geo_structured(
+                    raw,
+                    provenance="open-source / delayed · ACLED (attribute; not classified)",
+                )
+            )
+        providers.append(acled_r.provider)
+        if acled_r.detail:
+            details.append(acled_r.detail)
+    elif acled_r is not None:
+        details.append(acled_r.detail or "acled unavailable")
+
+    # UCDP research-grade baseline (optional token)
+    if ucdp_r is not None and getattr(ucdp_r, "mode", None) != "UNAVAILABLE":
+        for raw in (ucdp_r.data or {}).get("events") or []:
+            events.append(
+                _normalize_geo_structured(
+                    raw,
+                    provenance="open-source / delayed · UCDP GED (validated history)",
+                )
+            )
+        providers.append(ucdp_r.provider)
+        if ucdp_r.detail:
+            details.append(ucdp_r.detail)
+    elif ucdp_r is not None:
+        details.append(ucdp_r.detail or "ucdp unavailable")
+
+    # Cloudflare Radar internet outages (optional token)
+    if radar_r is not None and getattr(radar_r, "mode", None) != "UNAVAILABLE":
+        for raw in (radar_r.data or {}).get("events") or []:
+            events.append(
+                _normalize_geo_structured(
+                    raw,
+                    provenance="open-source / delayed · Cloudflare Radar (infra signal)",
+                )
+            )
+        providers.append(radar_r.provider)
+        if radar_r.detail:
+            details.append(radar_r.detail)
+    elif radar_r is not None:
+        details.append(radar_r.detail or "cf_radar unavailable")
 
     # Filter by requested categories (event kept if any tag matches)
     filtered = [
@@ -420,7 +573,7 @@ async def get_risk(
         return ev.get("started_at") or ""
 
     unique.sort(key=_sort_key, reverse=True)
-    unique = unique[:120]
+    unique = unique[:140]
 
     overlaps = _build_overlaps(unique)
     impact = _impact_strip(unique)
@@ -443,6 +596,6 @@ async def get_risk(
             cached=False,
             fetched_at=fetched_at,
             ttl_seconds=ttl,
-            detail="; ".join(details) if details else "Phase 8 risk overlay · open-source/delayed",
+            detail="; ".join(details) if details else "Risk overlay · open-source/delayed",
         ),
     }

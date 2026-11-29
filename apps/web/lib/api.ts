@@ -25,6 +25,7 @@ import type {
   OrderBookTickerResponse,
   OrderBookExchangeResponse,
   OrderBookVenuesResponse,
+  NetResponse,
 } from "@castle/shared";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -194,6 +195,10 @@ export function fetchOrderBookExchange(code: string) {
 
 export function fetchOrderBookVenues() {
   return getJson<OrderBookVenuesResponse>("/v1/book/venues");
+}
+
+export function fetchNet() {
+  return getJson<NetResponse>("/v1/net");
 }
 
 export function wsQuotesUrl(tickers: string[]): string {

@@ -119,8 +119,8 @@ export function RiskPanel(props: Props) {
             style={{ borderColor: "var(--border-subtle)" }}
           >
             {mode === "geo"
-              ? "GEO · conflict plot · OLED basemap · wheel/drag zoom"
-              : "RISK · overlap plot · category filter · OLED basemap"}
+              ? "GEO · structured + narrative feeds · OLED basemap · open-source / delayed"
+              : "RISK · overlap plot · category filter · OLED basemap · open-source / delayed"}
           </div>
           {/* Category toggles — dense terminal strip, not pills */}
           <div
@@ -177,6 +177,7 @@ export function RiskPanel(props: Props) {
               <table className="w-full tabular">
                 <thead>
                   <tr className="text-[11px] text-[var(--text-muted)] tracking-wider sticky top-0 bg-[var(--bg-panel)]">
+                    <th className="text-left px-2 py-1 font-normal">SRC</th>
                     <th className="text-left px-2 py-1 font-normal">CAT</th>
                     <th className="text-left px-2 py-1 font-normal">EVENT</th>
                     <th className="text-right px-2 py-1 font-normal">SEV</th>
@@ -203,6 +204,12 @@ export function RiskPanel(props: Props) {
                           onClick={() => setSelectedId(ev.id)}
                         >
                           <td
+                            className="px-2 py-1 whitespace-nowrap uppercase text-[var(--accent-amber)] max-w-[72px] truncate"
+                            title={ev.source}
+                          >
+                            {ev.source}
+                          </td>
+                          <td
                             className="px-2 py-1 whitespace-nowrap"
                             style={{ color: categoryColor(primary) }}
                           >
@@ -222,7 +229,7 @@ export function RiskPanel(props: Props) {
                     })}
                   {!data?.events?.length && (
                     <tr>
-                      <td colSpan={4} className="px-3 py-4 text-[var(--text-muted)]">
+                      <td colSpan={5} className="px-3 py-4 text-[var(--text-muted)]">
                         No risk events
                       </td>
                     </tr>

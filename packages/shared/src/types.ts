@@ -297,7 +297,7 @@ export interface ProviderStatusResponse {
 
 export interface HazardEvent {
   id: string;
-  source: "usgs" | "eonet" | "gdacs" | string;
+  source: "usgs" | "eonet" | "gdacs" | "firms" | string;
   category: string;
   title: string;
   severity: string | null;
@@ -520,6 +520,49 @@ export interface RiskResponse {
   overlaps: RiskOverlapCell[];
   categories: RiskCategoryId[];
   impact_strip: { label: string; tickers: string[] }[];
+  meta: ProviderMeta;
+}
+
+/* ── NET / OUTAGE / RADAR — Cloudflare Radar connectivity desk ──────────── */
+
+export interface NetOutageEvent {
+  id: string;
+  title: string;
+  severity: string | null;
+  lat: number | null;
+  lon: number | null;
+  started_at: string | null;
+  ended_at?: string | null;
+  source: string;
+  url: string | null;
+  summary: string | null;
+  outage_cause?: string | null;
+  outage_type?: string | null;
+  location_code?: string | null;
+  location_name?: string | null;
+  scope?: string | null;
+  asns?: number[];
+  purpose?: string;
+  provenance?: string;
+}
+
+export interface NetCountryRollup {
+  code: string | null;
+  name: string;
+  count: number;
+  severity: string | null;
+  causes: string[];
+  outage_types: string[];
+  lat: number | null;
+  lon: number | null;
+}
+
+export interface NetResponse {
+  purpose: string;
+  window: string;
+  events: NetOutageEvent[];
+  countries: NetCountryRollup[];
+  configured: boolean;
   meta: ProviderMeta;
 }
 

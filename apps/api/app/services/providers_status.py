@@ -117,6 +117,65 @@ def build_provider_status(settings: Settings, cache: SQLiteTTLCache) -> dict[str
             "remaining_budget": None,
         },
         {
+            "name": "firms",
+            "configured": settings.nasa_firms_configured,
+            "role": "HAZ active fire / thermal (NASA FIRMS)",
+            "status": "ready" if settings.nasa_firms_configured else "unavailable",
+            "detail": (
+                "NASA_FIRMS_MAP_KEY=SET"
+                if settings.nasa_firms_configured
+                else "NASA_FIRMS_MAP_KEY=MISSING — free MAP_KEY at firms.modaps.eosdis.nasa.gov"
+            ),
+            "remaining_budget": None,
+        },
+        {
+            "name": "gdelt",
+            "configured": True,
+            "role": "GEO narrative velocity (keyless DOC 2.0)",
+            "status": "ready",
+            "detail": "GDELT DOC ArtList — no key; high-recall media firehose",
+            "remaining_budget": None,
+        },
+        {
+            "name": "acled",
+            "configured": settings.acled_configured,
+            "role": "GEO/CONFLICT structured events (myACLED)",
+            "status": "ready" if settings.acled_configured else "unavailable",
+            "detail": (
+                "ACLED_EMAIL+PASSWORD=SET"
+                if settings.acled_configured
+                else "ACLED_EMAIL/ACLED_PASSWORD=MISSING — register at acleddata.com"
+            ),
+            "remaining_budget": None,
+        },
+        {
+            "name": "ucdp",
+            "configured": settings.ucdp_configured,
+            "role": "GEO/CONFLICT research-grade GED",
+            "status": "ready" if settings.ucdp_configured else "unavailable",
+            "detail": (
+                "UCDP_ACCESS_TOKEN=SET"
+                if settings.ucdp_configured
+                else "UCDP_ACCESS_TOKEN=MISSING — request via ucdp.uu.se/apidocs"
+            ),
+            "remaining_budget": None,
+        },
+        {
+            "name": "cf_radar",
+            "configured": settings.cloudflare_radar_configured,
+            "role": "NET / OUTAGE / RADAR (+ GEO/RISK) connectivity stress",
+            "status": "ready" if settings.cloudflare_radar_configured else "unavailable",
+            "detail": (
+                "CLOUDFLARE_API_TOKEN=SET (Radar Read; accepts Cloud Agent secret `cloudflare`)"
+                if settings.cloudflare_radar_configured
+                else (
+                    "CLOUDFLARE_API_TOKEN / cloudflare=MISSING — "
+                    "Radar Read token at dash.cloudflare.com or Cloud Agent Secrets name `cloudflare`"
+                )
+            ),
+            "remaining_budget": None,
+        },
+        {
             "name": "open_meteo",
             "configured": True,
             "role": "WX forecast primary (keyless)",
@@ -192,13 +251,23 @@ def build_provider_status(settings: Settings, cache: SQLiteTTLCache) -> dict[str
             "detail": "OKX /api/v5/market/tickers SPOT — not perps / not proprietary terminal feeds",
             "remaining_budget": None,
         },
-        # Phase 8 — risk overlays (reuse existing feeds; no new secrets)
+        # Phase 8 + WorldMonitor free geo stack
         {
             "name": "risk_overlay",
             "configured": True,
             "role": "RISK/OVERLAP multi-category map",
             "status": "ready",
-            "detail": "Normalized HAZ+WX+AIS+GEO keyword news — open-source/delayed",
+            "detail": (
+                "HAZ+WX+AIS+Finnhub+GDELT (+ACLED/UCDP/Radar when keys SET) — open-source/delayed"
+            ),
+            "remaining_budget": None,
+        },
+        {
+            "name": "worldmonitor",
+            "configured": False,
+            "role": "Aggregated country-risk MCP/REST (intentionally unused)",
+            "status": "unavailable",
+            "detail": "Use source adapters directly; WorldMonitor is connective layer — not wired",
             "remaining_budget": None,
         },
         # Phase 11 — social / awareness / threat (free & open only; no X / no paid social)

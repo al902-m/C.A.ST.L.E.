@@ -59,7 +59,7 @@ export function HazardsPanel(_props: Props) {
       ) : (
         <div className="h-full flex flex-col font-mono text-[13px] min-h-0">
           <div
-            className="grid grid-cols-[52px_minmax(0,110px)_minmax(0,1fr)_48px_88px] gap-x-2 px-2 py-1 text-[11px] text-[var(--text-muted)] tracking-wider border-b shrink-0"
+            className="grid grid-cols-[56px_minmax(0,110px)_minmax(0,1fr)_64px_88px] gap-x-2 px-2 py-1 text-[11px] text-[var(--text-muted)] tracking-wider border-b shrink-0"
             style={{ borderColor: "var(--border-subtle)" }}
           >
             <span>SRC</span>
@@ -77,10 +77,12 @@ export function HazardsPanel(_props: Props) {
               }
               renderRow={(ev: HazardEvent) => (
                 <div
-                  className="grid grid-cols-[52px_minmax(0,110px)_minmax(0,1fr)_48px_88px] gap-x-2 px-2 py-1 border-b h-full items-center min-w-0"
+                  className="grid grid-cols-[56px_minmax(0,110px)_minmax(0,1fr)_64px_88px] gap-x-2 px-2 py-1 border-b h-full items-center min-w-0"
                   style={{ borderColor: "var(--border-subtle)" }}
                 >
-                  <span className="text-[var(--accent-amber)] uppercase truncate min-w-0">{ev.source}</span>
+                  <span className="text-[var(--accent-amber)] uppercase truncate min-w-0" title={ev.source}>
+                    {ev.source}
+                  </span>
                   <span className="text-[var(--text-muted)] truncate min-w-0" title={ev.category}>
                     {ev.category}
                   </span>

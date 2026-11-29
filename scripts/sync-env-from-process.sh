@@ -8,6 +8,12 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${ROOT}/.env"
 TMP="$(mktemp "${ROOT}/.env.XXXXXX")"
 
+# Cloud Agent Secret name `cloudflare` → canonical CLOUDFLARE_API_TOKEN
+if [[ -z "${CLOUDFLARE_API_TOKEN:-}" && -n "${cloudflare:-}" ]]; then
+  CLOUDFLARE_API_TOKEN="${cloudflare}"
+  export CLOUDFLARE_API_TOKEN
+fi
+
 KEYS=(
   ALPACA_API_KEY
   ALPACA_API_SECRET
@@ -18,6 +24,11 @@ KEYS=(
   TWELVEDATA_API_KEY
   OPENFIGI_API_KEY
   AISSTREAM_API_KEY
+  NASA_FIRMS_MAP_KEY
+  CLOUDFLARE_API_TOKEN
+  ACLED_EMAIL
+  ACLED_PASSWORD
+  UCDP_ACCESS_TOKEN
   CACHE_DB_PATH
   API_HOST
   API_PORT
