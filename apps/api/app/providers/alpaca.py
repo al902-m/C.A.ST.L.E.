@@ -132,3 +132,105 @@ async def fetch_bars(settings: Settings, ticker: str, range_key: str) -> Provide
                 else f"Alpaca IEX bars empty for {symbol} {range_key}"
             ),
         )
+
+
+async def fetch_trades(
+    settings: Settings,
+    ticker: str,
+    *,
+    limit: int = 40,
+) -> ProviderResult | None:
+    """Recent IEX trade prints — free feed; not full tape / SIP."""
+    if not settings.alpaca_configured:
+        return None
+    symbol = ticker.upper()
+    end = datetime.now(timezone.utc)
+    start = end - timedelta(days=2)
+    async with httpx.AsyncClient(timeout=25.0) as client:
+        resp = await client.get(
+            f"{DATA_URL}/v2/stocks/{symbol}/trades",
+            headers=_headers(settings),
+            params={
+                "start": start.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "end": end.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "limit": min(max(limit, 1), 100),
+                "feed": "iex",
+                "sort": "desc",
+            },
+        )
+        if resp.status_code >= 400:
+            return ProviderResult(
+                data={"trades": []},
+                provider="alpaca",
+                mode="UNAVAILABLE",
+                detail=f"Alpaca trades HTTP {resp.status_code}: {resp.text[:200]}",
+            )
+        raw = resp.json().get("trades") or []
+        trades: list[dict[str, Any]] = []
+        for t in raw:
+            price = t.get("p")
+            if price is None:
+                continue
+            conds = t.get("c")
+            if isinstance(conds, list):
+                cond_s = ",".join(str(c) for c in conds) if conds else None
+            else:
+                cond_s = str(conds) if conds else None
+            trades.append(
+                {
+                    "t": t.get("t") or utcnow_iso(),
+                    "price": float(price),
+                    "size": float(t["s"]) if t.get("s") is not None else None,
+                    "exchange": t.get("x"),
+                    "conditions": cond_s,
+                }
+            )
+        return ProviderResult(
+            data={"ticker": symbol, "trades": trades},
+            provider="alpaca",
+            mode="LIVE" if trades else "UNAVAILABLE",
+            detail=(
+                f"Alpaca IEX trades n={len(trades)}"
+                if trades
+                else f"Alpaca IEX trades empty for {symbol}"
+            ),
+        )
+
+
+async def fetch_latest_trade(settings: Settings, ticker: str) -> ProviderResult | None:
+    if not settings.alpaca_configured:
+        return None
+    symbol = ticker.upper()
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        resp = await client.get(
+            f"{DATA_URL}/v2/stocks/{symbol}/trades/latest",
+            headers=_headers(settings),
+            params={"feed": "iex"},
+        )
+        if resp.status_code >= 400:
+            return ProviderResult(
+                data={},
+                provider="alpaca",
+                mode="UNAVAILABLE",
+                detail=f"Alpaca latest trade HTTP {resp.status_code}",
+            )
+        body = resp.json().get("trade") or {}
+        price = body.get("p")
+        if price is None:
+            return ProviderResult(
+                data={},
+                provider="alpaca",
+                mode="UNAVAILABLE",
+                detail=f"Alpaca latest trade missing for {symbol}",
+            )
+        return ProviderResult(
+            data={
+                "t": body.get("t") or utcnow_iso(),
+                "price": float(price),
+                "size": float(body["s"]) if body.get("s") is not None else None,
+                "exchange": body.get("x"),
+            },
+            provider="alpaca",
+            mode="LIVE",
+            detail="Alpaca IEX latest trade",
+        )

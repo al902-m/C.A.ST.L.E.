@@ -26,6 +26,10 @@ MNEMONICS = (
     "AWARE",
     "THREAT",
     "ASM",
+    "EXCH",
+    "IDX",
+    "FX",
+    "OB",
 )
 
 RISK_CATEGORIES = ("NATURAL", "GEOPOLITICAL", "MARITIME", "WEATHER")
@@ -66,6 +70,18 @@ MNEMONIC_ALIASES = {
     "AWARENESS": "AWARE",
     "ASSESS": "THREAT",
     "ASSESSMENT": "THREAT",
+    "EXCHANGE": "EXCH",
+    "EXCHANGES": "EXCH",
+    "INDEX": "IDX",
+    "INDICES": "IDX",
+    "INDEXES": "IDX",
+    "FOREX": "FX",
+    "CURRENCY": "FX",
+    "CCY": "FX",
+    "BOOK": "OB",
+    "ORDERBOOK": "OB",
+    "TAPE": "OB",
+    "TRADES": "OB",
 }
 
 

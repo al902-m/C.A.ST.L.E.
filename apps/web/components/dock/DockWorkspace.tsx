@@ -30,6 +30,7 @@ import { ThreatPanel } from "@/components/panels/ThreatPanel";
 import { ExchPanel } from "@/components/panels/ExchPanel";
 import { IdxPanel } from "@/components/panels/IdxPanel";
 import { FxPanel } from "@/components/panels/FxPanel";
+import { OrderBookPanel } from "@/components/panels/OrderBookPanel";
 import { applyDefaultLayout, loadLayout, saveLayout } from "./layoutPersistence";
 
 export function DockWorkspace() {
@@ -60,6 +61,7 @@ export function DockWorkspace() {
       exch: ExchPanel,
       idx: IdxPanel,
       fx: FxPanel,
+      ob: OrderBookPanel,
       // fallback empty
       empty: (_props: IDockviewPanelProps) => (
         <div className="p-3 font-mono text-[13px] text-[var(--text-muted)]">Empty pane</div>

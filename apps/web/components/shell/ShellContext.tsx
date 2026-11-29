@@ -67,6 +67,7 @@ const PANEL_IDS: Record<Exclude<Mnemonic, "CMD">, string> = {
   EXCH: "exch",
   IDX: "idx",
   FX: "fx",
+  OB: "ob",
 };
 
 /** Modules that should not rewrite the active equity ticker. */
@@ -102,6 +103,14 @@ function panelTitle(mnemonic: Mnemonic, ticker: string | null, args?: string[]):
       return args?.[0] ? `IDX · ${args[0]}` : "IDX";
     case "FX":
       return args?.[0] ? `FX · ${args[0]}` : "FX · USD";
+    case "OB": {
+      const a0 = (args?.[0] || "").toUpperCase();
+      if (!a0) return ticker ? `OB · ${ticker}` : "OB";
+      if (a0 === "EXCH" || a0 === "EXCHANGES" || a0 === "VENUES" || a0 === "*") {
+        return "OB · VENUES";
+      }
+      return `OB · ${a0}`;
+    }
     case "HAZ":
       return "HAZ";
     case "WX":
@@ -247,6 +256,18 @@ function panelParams(
   if (mnemonic === "FX") {
     return args?.[0] ? { base: args[0] } : { base: "USD" };
   }
+  if (mnemonic === "OB") {
+    const a0 = (args?.[0] || "").toUpperCase();
+    if (!a0) {
+      // Bare OB / AAPL OB — ticker-scoped tape
+      return { scope: "ticker", ticker: resolvedTicker };
+    }
+    if (a0 === "EXCH" || a0 === "EXCHANGES" || a0 === "VENUES" || a0 === "*") {
+      return { scope: "venues" };
+    }
+    // OB NYSE / BOOK NASDAQ — venue aggregate
+    return { scope: "exchange", exchange: a0, ticker: resolvedTicker };
+  }
   return { ticker: resolvedTicker };
 }
 
@@ -314,7 +335,9 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       const titleTicker =
         mnemonic === "NEWS" && args?.[0]?.toUpperCase() !== "MARKET" && args?.[0] !== "*"
           ? resolvedTicker
-          : ticker || null;
+          : mnemonic === "OB"
+            ? ticker || (args?.[0] ? null : resolvedTicker)
+            : ticker || null;
       const title = panelTitle(mnemonic, titleTicker, args);
       const params = panelParams(mnemonic, resolvedTicker, args, macroSeries);
       let panel = api.getPanel(id);
