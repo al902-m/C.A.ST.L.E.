@@ -2,6 +2,9 @@ name: castle
 
 # Provider keys: prefer host/Cloud Agent process env (passed through below).
 # Optionally also load a gitignored `.env` created by scripts/sync-env-from-process.sh.
+#
+# Lab bind: API_HOST=0.0.0.0 is intentional for the compose network.
+# Do not publish this stack to an untrusted LAN. Desktop installs use 127.0.0.1.
 services:
   api:
     build:

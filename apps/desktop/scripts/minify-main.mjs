@@ -24,6 +24,7 @@ const FILES = [
   "hardware.js",
   "static-server.js",
   "security.js",
+  "secrets-at-rest.js",
   "shell-protocol.js",
 ];
 

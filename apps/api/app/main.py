@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -7,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
 from app.deps import get_cache
+from app.middleware_loopback import LoopbackOnlyMiddleware
 from app.routers import (
     air,
     ais,
@@ -44,6 +46,21 @@ async def lifespan(_app: FastAPI):
     yield
 
 
+def _cors_origins(settings) -> list[str]:
+    """Fail-closed for packaged desktop: never allow '*' when CASTLE_PACKAGED=1."""
+    origins = list(settings.cors_origin_list)
+    packaged = os.environ.get("CASTLE_PACKAGED", "").strip() == "1"
+    if packaged:
+        safe = [o for o in origins if o and o != "*"]
+        if not safe:
+            return [
+                "http://127.0.0.1:3000",
+                "http://localhost:3000",
+            ]
+        return safe
+    return origins or ["*"]
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
@@ -52,9 +69,11 @@ def create_app() -> FastAPI:
         version="0.12.9",
         lifespan=lifespan,
     )
+    # Loopback guard outermost so non-local peers never hit CORS / routers
+    app.add_middleware(LoopbackOnlyMiddleware)
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=settings.cors_origin_list or ["*"],
+        allow_origins=_cors_origins(settings),
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],

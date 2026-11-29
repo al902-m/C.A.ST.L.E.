@@ -106,7 +106,9 @@ Linux cannot finalize NSIS (Wine `c0000135`); use GHA artifacts.
 | **Docker Compose** | Isolated containers / server-style bring-up | `docker compose up --build` |
 | **Dev scripts** | Iterate on API/web without the installer | `bash scripts/dev.sh` / `scripts\desktop.ps1` |
 
-Never commit `.env`. Use `scripts/check-secrets.sh` (SET/MISSING only).
+**Bind risk:** Desktop always binds the API/UI to `127.0.0.1` (loopback). Docker Compose defaults to `API_HOST=0.0.0.0` so containers can talk on the compose network — treat that as **lab-only**; do not expose port 8000 to an untrusted LAN. Packaged desktop also sets `CASTLE_ENFORCE_LOOPBACK=1` (non-loopback peers get 403).
+
+Never commit `.env`. Use `scripts/check-secrets.sh` (SET/MISSING only). CI: `.github/workflows/security.yml` (gitleaks, advisory npm/pip audit, Bandit, CodeQL, CycloneDX SBOM).
 
 ## Quick start (local, no Docker / no Electron)
 

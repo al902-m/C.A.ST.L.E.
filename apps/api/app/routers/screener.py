@@ -12,9 +12,9 @@ router = APIRouter(prefix="/v1", tags=["screener"])
 
 @router.get("/screener")
 async def screener(
-    sector: str | None = Query(None),
-    industry: str | None = Query(None),
-    exchange: str | None = Query(None),
+    sector: str | None = Query(None, max_length=64),
+    industry: str | None = Query(None, max_length=64),
+    exchange: str | None = Query(None, max_length=32),
     min_market_cap: float | None = Query(None, ge=0),
     max_market_cap: float | None = Query(None, ge=0),
     min_pe: float | None = Query(None),
