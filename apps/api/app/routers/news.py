@@ -1,19 +1,20 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends
 
 from app.cache.sqlite_cache import SQLiteTTLCache
 from app.config import Settings
 from app.deps import get_cache, settings_dep
 from app.services import news as news_svc
+from app.validation import TickerQuery, optional_ticker
 
 router = APIRouter(prefix="/v1", tags=["news"])
 
 
 @router.get("/news")
 async def news(
-    ticker: str | None = Query(None),
+    ticker: TickerQuery = None,
     settings: Settings = Depends(settings_dep),
     cache: SQLiteTTLCache = Depends(get_cache),
 ) -> dict:
-    return await news_svc.get_news(settings, cache, ticker)
+    return await news_svc.get_news(settings, cache, optional_ticker(ticker))

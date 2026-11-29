@@ -1,0 +1,138 @@
+# Security gates — secret scan, SCA, SAST, SBOM.
+# Separate from windows-installer.yml so packing is not blocked mid-stack.
+# Audits start advisory (continue-on-error); gitleaks + Bandit fail the job.
+name: Security
+
+on:
+  push:
+    branches:
+      - main
+      - "cursor/**"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secret-scan:
+    name: Gitleaks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Run gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
+
+  dependency-audit:
+    name: npm + pip audit (advisory)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - name: npm ci
+        run: npm ci --ignore-scripts
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: npm audit gate (high+; next/postcss allowlisted)
+        run: node scripts/npm-audit-gate.mjs
+      - name: pip-audit
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pip-audit
+          pip-audit -r apps/api/requirements.txt
+
+
+  sast-python:
+    name: Bandit (API)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Bandit
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install bandit
+          bandit -r apps/api/app -ll -x apps/api/app/providers/stub.py -f txt
+
+  codeql:
+    name: CodeQL (JS + Python)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript, python
+          queries: security-extended
+      - name: Autobuild
+        uses: github/codeql-action/autobuild@v3
+      - name: Analyze
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:multi"
+
+  sbom:
+    name: CycloneDX SBOM
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: npm ci
+        run: npm ci --ignore-scripts
+      - name: Generate npm SBOM
+        run: |
+          npx --yes @cyclonedx/cyclonedx-npm@2.0.0 \
+            --output-file sbom-npm.cdx.json \
+            --output-format JSON \
+            --ignore-npm-errors
+      - name: Generate pip SBOM
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install cyclonedx-bom
+          python -m pip install -r apps/api/requirements.txt
+          cyclonedx-py environment -o sbom-pip.cdx.json
+      - name: Upload SBOM artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: castle-sbom
+          path: |
+            sbom-npm.cdx.json
+            sbom-pip.cdx.json
+          if-no-files-found: error

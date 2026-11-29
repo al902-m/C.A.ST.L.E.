@@ -1,8 +1,8 @@
 {
   "name": "@castle/desktop",
-  "version": "0.12.9",
+  "version": "0.13.0",
   "private": true,
-  "description": "C.A.S.T.L.E. Windows Electron desktop (NSIS + sidecars + auto-update + audio + Phase 12; tip 0.12.9 NET/OUTAGE/RADAR Cloudflare connectivity desk)",
+  "description": "C.A.S.T.L.E. Windows Electron desktop (NSIS + sidecars + auto-update + audio + Phase 12; tip 0.13.0 NET/OUTAGE/RADAR + security hardening)",
   "main": "main.js",
   "author": "C.A.S.T.L.E.",
   "scripts": {
@@ -14,7 +14,7 @@
     "pack": "electron-builder --win --x64 --dir"
   },
   "dependencies": {
-    "electron-updater": "6.3.9"
+    "electron-updater": "6.8.11"
   },
   "devDependencies": {
     "@electron/fuses": "^1.8.0",
@@ -46,6 +46,7 @@
       "hardware.js",
       "static-server.js",
       "security.js",
+      "secrets-at-rest.js",
       "shell-protocol.js",
       "first-run.html",
       "disclaimer.html",

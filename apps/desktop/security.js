@@ -18,6 +18,62 @@ function allowDevTools() {
   return !Boolean(app?.isPackaged);
 }
 
+/**
+ * Allow only loopback UI / API and the castle:// shell scheme.
+ * External http(s) navigations are denied (popups still go via openExternal).
+ * @param {string} url
+ */
+function isAllowedNavigation(url) {
+  const raw = String(url || "");
+  if (!raw) return false;
+  if (raw.startsWith("castle://")) return true;
+  // data: fallback for first-run / disclaimer when protocol misbehaves
+  if (raw.startsWith("data:text/html")) return true;
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== "http:" && u.protocol !== "https:") return false;
+    const host = (u.hostname || "").toLowerCase();
+    return host === "127.0.0.1" || host === "localhost" || host === "[::1]";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Attach will-navigate / will-redirect allowlist to a BrowserWindow.
+ * @param {import('electron').BrowserWindow} win
+ */
+function installNavigationGuards(win) {
+  if (!win?.webContents) return;
+  const block = (event, url) => {
+    if (isAllowedNavigation(url)) return;
+    event.preventDefault();
+    console.warn("[desktop] blocked navigation:", String(url || "").slice(0, 120));
+  };
+  win.webContents.on("will-navigate", block);
+  win.webContents.on("will-redirect", block);
+}
+
+/** Baseline security headers for the packaged static UI server. */
+function staticSecurityHeaders() {
+  return {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Content-Security-Policy": [
+      "default-src 'self'",
+      "script-src 'self'",
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: blob:",
+      "font-src 'self' data:",
+      "connect-src 'self' http://127.0.0.1:8000 http://localhost:8000 ws://127.0.0.1:8000 ws://localhost:8000 http://127.0.0.1:3000 http://localhost:3000",
+      "frame-ancestors 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+    ].join("; "),
+  };
+}
+
 function isProdPackaged() {
   return Boolean(app?.isPackaged) && process.env.CASTLE_DEVTOOLS !== "1";
 }
@@ -42,7 +98,9 @@ function prodWebPreferences(extra = {}) {
  * @param {import('electron').BrowserWindow} win
  */
 function hardenWindow(win) {
-  if (!win || allowDevTools()) return;
+  if (!win) return;
+  installNavigationGuards(win);
+  if (allowDevTools()) return;
 
   win.webContents.on("devtools-opened", () => {
     try {
@@ -85,6 +143,15 @@ function installDevToolsGuards() {
   }
 
   app.on("web-contents-created", (_event, contents) => {
+    contents.on("will-navigate", (event, url) => {
+      if (isAllowedNavigation(url)) return;
+      event.preventDefault();
+    });
+    contents.on("will-redirect", (event, url) => {
+      if (isAllowedNavigation(url)) return;
+      event.preventDefault();
+    });
+
     contents.on("before-input-event", (event, input) => {
       if (input.type !== "keyDown") return;
       const key = String(input.key || "").toUpperCase();
@@ -127,4 +194,7 @@ module.exports = {
   hardenWindow,
   hardenApplicationMenu,
   installDevToolsGuards,
+  isAllowedNavigation,
+  installNavigationGuards,
+  staticSecurityHeaders,
 };

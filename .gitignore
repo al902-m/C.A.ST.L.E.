@@ -46,3 +46,8 @@ data/cache/*.db-*
 # Docker
 *.log
 apps/api/data/
+
+# Local audit dumps
+npm-audit.json
+pip-audit.txt
+

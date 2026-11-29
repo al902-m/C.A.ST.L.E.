@@ -6,6 +6,7 @@ from app.cache.sqlite_cache import SQLiteTTLCache
 from app.config import Settings
 from app.deps import get_cache, settings_dep
 from app.services import threat as threat_svc
+from app.validation import MAX_SUBJECT_LEN, TickerQuery, optional_ticker
 
 router = APIRouter(prefix="/v1", tags=["threat"])
 
@@ -14,10 +15,15 @@ router = APIRouter(prefix="/v1", tags=["threat"])
 async def threat(
     context: str | None = Query(
         None,
+        max_length=32,
         description="equity | natural | maritime | geopolitical | weather",
     ),
-    ticker: str | None = Query(None),
-    subject: str | None = Query(None, description="Event/keyword subject when not equity"),
+    ticker: TickerQuery = None,
+    subject: str | None = Query(
+        None,
+        max_length=MAX_SUBJECT_LEN,
+        description="Event/keyword subject when not equity",
+    ),
     settings: Settings = Depends(settings_dep),
     cache: SQLiteTTLCache = Depends(get_cache),
 ) -> dict:
@@ -25,6 +31,6 @@ async def threat(
         settings,
         cache,
         context=context,
-        ticker=ticker,
+        ticker=optional_ticker(ticker),
         subject=subject,
     )

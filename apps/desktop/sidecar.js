@@ -20,6 +20,16 @@ const {
   resolveEnvFileCandidates,
   writeCastleRootMarker,
 } = require("./paths");
+const {
+  decryptEnvMap,
+  maybeEncryptValue,
+  hardenEnvAcl,
+  SECRET_KEYS,
+} = require("./secrets-at-rest");
+const { staticSecurityHeaders } = require("./security");
+
+/** @type {string | null} */
+let runtimeEnvPath = null;
 
 const API_PORT = Number(process.env.API_PORT || process.env.CASTLE_API_PORT || 8000);
 const WEB_PORT = Number(process.env.CASTLE_WEB_PORT || 3000);
@@ -75,7 +85,8 @@ function parseEnvFile(filePath) {
     }
     out[key] = val;
   }
-  return out;
+  // Dual-read: decrypt dpapi:v1: blobs; plaintext unchanged
+  return decryptEnvMap(out);
 }
 
 function loadMergedEnvFromFiles() {
@@ -109,10 +120,53 @@ function buildChildEnv(opts = {}) {
   for (const [key, val] of Object.entries(fromFile)) {
     if (env[key] == null || env[key] === "") env[key] = val;
   }
+  // Cloud Secret name `cloudflare` → CLOUDFLARE_API_TOKEN (same as sync-env script)
+  if (
+    (!env.CLOUDFLARE_API_TOKEN || env.CLOUDFLARE_API_TOKEN === "") &&
+    env.cloudflare
+  ) {
+    env.CLOUDFLARE_API_TOKEN = env.cloudflare;
+  }
 
   const userData = process.env.CASTLE_USER_DATA || "";
-  const envFile = resolveEnvFile({ userDataPath: userData, castleRoot: ROOT });
-  env.CASTLE_ENV_FILE = envFile;
+  // Materialize a decrypted runtime env for the Python sidecar so pydantic
+  // never reads dpapi: blobs from the durable userData/.env (dual-read path).
+  const durableEnv = resolveEnvFile({ userDataPath: userData, castleRoot: ROOT });
+  const runtimeDir = userData || ROOT;
+  try {
+    fs.mkdirSync(runtimeDir, { recursive: true });
+    const runtime = path.join(runtimeDir, ".env.castle-runtime");
+    const lines = [
+      "# Runtime materialization — decrypted for sidecar; durable secrets stay in .env",
+      `# Generated ${new Date().toISOString()}`,
+      "",
+    ];
+    for (const [key, val] of Object.entries(fromFile)) {
+      lines.push(`${key}=${val != null ? String(val) : ""}`);
+    }
+    // Also mirror process-injected secrets not present in the file map
+    for (const key of SECRET_KEYS) {
+      if (fromFile[key] != null) continue;
+      const v = env[key];
+      if (v != null && String(v) !== "") lines.push(`${key}=${v}`);
+    }
+    lines.push("");
+    fs.writeFileSync(runtime, lines.join("\n"), { encoding: "utf8", mode: 0o600 });
+    hardenEnvAcl(runtime);
+    runtimeEnvPath = runtime;
+    env.CASTLE_ENV_FILE = runtime;
+  } catch (err) {
+    console.warn(
+      "[desktop] runtime env materialize failed — using durable file:",
+      err?.message || err,
+    );
+    env.CASTLE_ENV_FILE = durableEnv;
+    runtimeEnvPath = null;
+  }
+  if (process.env.CASTLE_PACKAGED === "1" || opts.bundled) {
+    env.CASTLE_PACKAGED = "1";
+    env.CASTLE_ENFORCE_LOOPBACK = env.CASTLE_ENFORCE_LOOPBACK || "1";
+  }
 
   const cacheDefault = opts.bundled
     ? path.join(userData || ROOT, "cache", "castle.db")
@@ -306,12 +360,13 @@ function startStaticServerInProcess(webDir, port) {
     ".txt": "text/plain; charset=utf-8",
   };
   const root = path.resolve(webDir);
+  const secHeaders = staticSecurityHeaders();
   const server = http.createServer((req, res) => {
     const decoded = decodeURIComponent((req.url || "/").split("?")[0]);
     const cleaned = decoded.replace(/^\/+/, "");
     let filePath = path.normalize(path.join(root, cleaned));
     if (!filePath.startsWith(root)) {
-      res.writeHead(403);
+      res.writeHead(403, secHeaders);
       res.end("Forbidden");
       return;
     }
@@ -324,17 +379,21 @@ function startStaticServerInProcess(webDir, port) {
     if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
       const index = path.join(root, "index.html");
       if (fs.existsSync(index)) {
-        res.writeHead(200, { "Content-Type": TYPES[".html"] });
+        res.writeHead(200, {
+          "Content-Type": TYPES[".html"],
+          ...secHeaders,
+        });
         res.end(fs.readFileSync(index));
         return;
       }
-      res.writeHead(404);
+      res.writeHead(404, secHeaders);
       res.end("Not found");
       return;
     }
     const ext = path.extname(filePath).toLowerCase();
     res.writeHead(200, {
       "Content-Type": TYPES[ext] || "application/octet-stream",
+      ...secHeaders,
     });
     res.end(fs.readFileSync(filePath));
   });
@@ -459,6 +518,14 @@ async function startSidecars(opts = {}) {
 
 function stopSidecars() {
   shuttingDown = true;
+  if (runtimeEnvPath) {
+    try {
+      fs.unlinkSync(runtimeEnvPath);
+    } catch {
+      /* ignore */
+    }
+    runtimeEnvPath = null;
+  }
   if (staticServerHandle) {
     try {
       staticServerHandle.close();
@@ -522,13 +589,15 @@ function writeUserEnv(userDataPath, keys) {
   const seen = new Set();
   for (const key of order) {
     seen.add(key);
-    const val = keys[key] != null ? String(keys[key]) : "";
+    const raw = keys[key] != null ? String(keys[key]) : "";
+    const val = raw ? maybeEncryptValue(key, raw) : "";
     lines.push(`${key}=${val}`);
   }
   for (const [key, val] of Object.entries(keys)) {
     if (seen.has(key)) continue;
     if (!/^[A-Z][A-Z0-9_]*$/.test(key)) continue;
-    lines.push(`${key}=${val != null ? String(val) : ""}`);
+    const raw = val != null ? String(val) : "";
+    lines.push(`${key}=${raw ? maybeEncryptValue(key, raw) : ""}`);
   }
   lines.push("");
   lines.push(`CACHE_DB_PATH=${path.join(userDataPath, "cache", "castle.db")}`);
@@ -540,6 +609,7 @@ function writeUserEnv(userDataPath, keys) {
   lines.push(`NEXT_PUBLIC_API_URL=${API_BASE}`);
   lines.push("");
   fs.writeFileSync(dest, lines.join("\n"), { encoding: "utf8", mode: 0o600 });
+  hardenEnvAcl(dest);
   return dest;
 }
 

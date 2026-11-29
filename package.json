@@ -2,7 +2,7 @@
   "name": "castle",
   "version": "0.1.0",
   "private": true,
-  "description": "C.A.S.T.L.E. — personal financial workstation monorepo",
+  "description": "C.A.S.T.L.E. \u2014 personal financial workstation monorepo",
   "workspaces": [
     "apps/web",
     "apps/desktop",
@@ -19,5 +19,12 @@
     "smoke": "bash scripts/smoke.sh",
     "check-secrets": "bash scripts/check-secrets.sh",
     "sync-env": "bash scripts/sync-env-from-process.sh"
+  },
+  "overrides": {
+    "postcss": "8.5.34",
+    "builder-util-runtime": "9.7.3",
+    "next": {
+      "postcss": "8.5.34"
+    }
   }
 }

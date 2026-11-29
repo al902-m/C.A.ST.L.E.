@@ -1,0 +1,13 @@
+# Gitleaks config for C.A.S.T.L.E. — fail CI on real secrets; allow empty examples.
+title = "castle"
+
+[allowlist]
+description = "Empty example placeholders and documented non-secrets"
+paths = [
+  '''(.*?)(/|\\)\.env\.example$''',
+  '''(.*?)(/|\\)package-lock\.json$''',
+  '''(.*?)(/|\\)apps(/|\\)desktop(/|\\)assets(/|\\).*''',
+]
+regexes = [
+  '''SEC_USER_AGENT=C\.A\.S\.T\.L\.E\. Personal contact@example\.com''',
+]

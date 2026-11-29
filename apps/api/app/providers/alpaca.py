@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import re
 from datetime import datetime, timedelta, timezone
 from typing import Any
+from urllib.parse import quote, urlparse
 
 import httpx
 
@@ -9,6 +11,8 @@ from app.config import Settings
 from app.providers.base import ProviderResult, utcnow_iso
 
 DATA_URL = "https://data.alpaca.markets"
+_ALPACA_HOST = "data.alpaca.markets"
+_SYMBOL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.^_/=-]{0,23}$")
 
 
 def _headers(settings: Settings) -> dict[str, str]:
@@ -18,13 +22,36 @@ def _headers(settings: Settings) -> dict[str, str]:
     }
 
 
+def _stock_url(symbol: str, *path_parts: str) -> str:
+    """Build an Alpaca data URL; reject symbols that could alter host/path."""
+    sym = (symbol or "").strip().upper()
+    if not _SYMBOL_RE.fullmatch(sym):
+        raise ValueError("invalid Alpaca symbol")
+    encoded = quote(sym, safe=".")
+    suffix = "/".join(path_parts)
+    url = f"{DATA_URL}/v2/stocks/{encoded}/{suffix}"
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or parsed.hostname != _ALPACA_HOST:
+        raise ValueError("refusing non-Alpaca data URL")
+    return url
+
+
 async def fetch_quote(settings: Settings, ticker: str) -> ProviderResult | None:
     if not settings.alpaca_configured:
         return None
     symbol = ticker.upper()
+    try:
+        url = _stock_url(symbol, "quotes", "latest")
+    except ValueError as exc:
+        return ProviderResult(
+            data={},
+            provider="alpaca",
+            mode="UNAVAILABLE",
+            detail=f"Alpaca quote refused: {exc}",
+        )
     async with httpx.AsyncClient(timeout=20.0) as client:
         resp = await client.get(
-            f"{DATA_URL}/v2/stocks/{symbol}/quotes/latest",
+            url,
             headers=_headers(settings),
             params={"feed": "iex"},
         )
@@ -89,9 +116,18 @@ async def fetch_bars(settings: Settings, ticker: str, range_key: str) -> Provide
     params = _bar_window(range_key)
     end = datetime.now(timezone.utc)
     start = end - timedelta(days=params["days"])
+    try:
+        url = _stock_url(symbol, "bars")
+    except ValueError as exc:
+        return ProviderResult(
+            data={},
+            provider="alpaca",
+            mode="UNAVAILABLE",
+            detail=f"Alpaca bars refused: {exc}",
+        )
     async with httpx.AsyncClient(timeout=30.0) as client:
         resp = await client.get(
-            f"{DATA_URL}/v2/stocks/{symbol}/bars",
+            url,
             headers=_headers(settings),
             params={
                 "timeframe": params["timeframe"],
@@ -146,9 +182,18 @@ async def fetch_trades(
     symbol = ticker.upper()
     end = datetime.now(timezone.utc)
     start = end - timedelta(days=2)
+    try:
+        url = _stock_url(symbol, "trades")
+    except ValueError as exc:
+        return ProviderResult(
+            data={"trades": []},
+            provider="alpaca",
+            mode="UNAVAILABLE",
+            detail=f"Alpaca trades refused: {exc}",
+        )
     async with httpx.AsyncClient(timeout=25.0) as client:
         resp = await client.get(
-            f"{DATA_URL}/v2/stocks/{symbol}/trades",
+            url,
             headers=_headers(settings),
             params={
                 "start": start.strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -201,9 +246,18 @@ async def fetch_latest_trade(settings: Settings, ticker: str) -> ProviderResult 
     if not settings.alpaca_configured:
         return None
     symbol = ticker.upper()
+    try:
+        url = _stock_url(symbol, "trades", "latest")
+    except ValueError as exc:
+        return ProviderResult(
+            data={},
+            provider="alpaca",
+            mode="UNAVAILABLE",
+            detail=f"Alpaca latest trade refused: {exc}",
+        )
     async with httpx.AsyncClient(timeout=15.0) as client:
         resp = await client.get(
-            f"{DATA_URL}/v2/stocks/{symbol}/trades/latest",
+            url,
             headers=_headers(settings),
             params={"feed": "iex"},
         )

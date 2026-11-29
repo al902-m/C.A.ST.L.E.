@@ -30,6 +30,24 @@ const TYPES = {
   ".txt": "text/plain; charset=utf-8",
 };
 
+/** Keep in sync with security.js staticSecurityHeaders (standalone process). */
+const SECURITY_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "no-referrer",
+  "Content-Security-Policy": [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "connect-src 'self' http://127.0.0.1:8000 http://localhost:8000 ws://127.0.0.1:8000 ws://localhost:8000 http://127.0.0.1:3000 http://localhost:3000",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join("; "),
+};
+
 function safeJoin(root, urlPath) {
   const decoded = decodeURIComponent((urlPath || "/").split("?")[0]);
   const cleaned = decoded.replace(/^\/+/, "");
@@ -42,6 +60,7 @@ function send(res, code, body, type) {
   res.writeHead(code, {
     "Content-Type": type || "text/plain; charset=utf-8",
     "Cache-Control": code === 200 ? "public, max-age=60" : "no-store",
+    ...SECURITY_HEADERS,
   });
   res.end(body);
 }

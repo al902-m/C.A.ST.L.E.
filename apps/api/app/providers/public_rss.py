@@ -11,16 +11,15 @@ import re
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from typing import Any
-from urllib.parse import quote_plus
-from xml.etree import ElementTree as ET
 
+import defusedxml.ElementTree as ET
 import httpx
 
 from app.providers.base import ProviderResult
 
-# Google News RSS search is a public feed URL (keyless). Treated as a headline
-# proxy, not surveillance. Label provenance clearly in responses.
-_GNEWS = "https://news.google.com/rss/search?q={q}&hl=en-US&gl=US&ceid=US:en"
+# Fixed origin — query text only ever becomes a query param (not host/path).
+_GNEWS_ORIGIN = "https://news.google.com"
+_GNEWS_PATH = "/rss/search"
 
 # BBC Business RSS — keyless public feed (market/general fallback)
 _BBC_BIZ = "https://feeds.bbci.co.uk/news/business/rss.xml"
@@ -46,14 +45,21 @@ def _parse_date(raw: str | None) -> str | None:
 
 def _item_id(url: str | None, title: str) -> str:
     basis = (url or title).encode("utf-8", errors="ignore")
-    return "rss-" + hashlib.sha1(basis).hexdigest()[:12]
+    # Non-cryptographic stable id for feed items — not used for security.
+    return "rss-" + hashlib.sha1(basis, usedforsecurity=False).hexdigest()[:12]
+
+
+def _normalize_keyword(query: str) -> str:
+    q = (query or "markets").strip() or "markets"
+    # Cap length — callers already validate search q; belt-and-suspenders here.
+    return q[:80]
 
 
 def _parse_rss(xml_text: str, *, vector: str = "rss") -> list[dict[str, Any]]:
     items: list[dict[str, Any]] = []
     try:
         root = ET.fromstring(xml_text)
-    except ET.ParseError:
+    except (ET.ParseError, ValueError, TypeError):
         return items
 
     # RSS 2.0 channel/item or Atom entry
@@ -111,13 +117,23 @@ def _parse_rss(xml_text: str, *, vector: str = "rss") -> list[dict[str, Any]]:
 
 async def fetch_keyword_rss(query: str) -> ProviderResult:
     """Search-style public RSS for a ticker or event keyword."""
-    q = (query or "markets").strip() or "markets"
-    url = _GNEWS.format(q=quote_plus(q))
+    q = _normalize_keyword(query)
     # Short timeout — free upstreams must not stall SOC / AWARE (Al: sluggish = defect)
-    async with httpx.AsyncClient(timeout=8.0, follow_redirects=True) as client:
+    # base_url is a fixed constant; user input is only a query param (no SSRF host/path).
+    async with httpx.AsyncClient(
+        base_url=_GNEWS_ORIGIN,
+        timeout=8.0,
+        follow_redirects=True,
+    ) as client:
         try:
             resp = await client.get(
-                url,
+                _GNEWS_PATH,
+                params={
+                    "q": q,
+                    "hl": "en-US",
+                    "gl": "US",
+                    "ceid": "US:en",
+                },
                 headers={
                     "User-Agent": _UA,
                     "Accept": "application/rss+xml, application/xml, text/xml, */*",
