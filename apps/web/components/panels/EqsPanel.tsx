@@ -72,7 +72,7 @@ export function EqsPanel(props: Props) {
 
   return (
     <PanelChrome title="EQS · SCREENER" meta={data?.meta} error={error}>
-      <div className="h-full flex flex-col min-h-0 font-mono text-xs">
+      <div className="h-full flex flex-col min-h-0 font-mono text-[13px]">
         <form
           className="shrink-0 grid grid-cols-2 lg:grid-cols-5 gap-2 p-2 border-b"
           style={{ borderColor: "var(--border-subtle)" }}
@@ -82,7 +82,7 @@ export function EqsPanel(props: Props) {
           }}
         >
           <label className="flex flex-col gap-0.5">
-            <span className="text-[10px] text-[var(--text-muted)] tracking-wider">SECTOR</span>
+            <span className="text-[11px] text-[var(--text-muted)] tracking-wider">SECTOR</span>
             <input
               value={sector}
               onChange={(e) => setSector(e.target.value)}
@@ -92,7 +92,7 @@ export function EqsPanel(props: Props) {
             />
           </label>
           <label className="flex flex-col gap-0.5">
-            <span className="text-[10px] text-[var(--text-muted)] tracking-wider">INDUSTRY</span>
+            <span className="text-[11px] text-[var(--text-muted)] tracking-wider">INDUSTRY</span>
             <input
               value={industry}
               onChange={(e) => setIndustry(e.target.value)}
@@ -102,7 +102,7 @@ export function EqsPanel(props: Props) {
             />
           </label>
           <label className="flex flex-col gap-0.5">
-            <span className="text-[10px] text-[var(--text-muted)] tracking-wider">MIN MCAP</span>
+            <span className="text-[11px] text-[var(--text-muted)] tracking-wider">MIN MCAP</span>
             <input
               value={minMcap}
               onChange={(e) => setMinMcap(e.target.value)}
@@ -112,7 +112,7 @@ export function EqsPanel(props: Props) {
             />
           </label>
           <label className="flex flex-col gap-0.5">
-            <span className="text-[10px] text-[var(--text-muted)] tracking-wider">MAX PE</span>
+            <span className="text-[11px] text-[var(--text-muted)] tracking-wider">MAX PE</span>
             <input
               value={maxPe}
               onChange={(e) => setMaxPe(e.target.value)}
@@ -133,7 +133,7 @@ export function EqsPanel(props: Props) {
         </form>
 
         {data?.fmp_budget_remaining != null && (
-          <div className="px-2 py-1 text-[10px] text-[var(--text-muted)] border-b" style={{ borderColor: "var(--border-subtle)" }}>
+          <div className="px-2 py-1 text-[11px] text-[var(--text-muted)] border-b" style={{ borderColor: "var(--border-subtle)" }}>
             FMP remaining {data.fmp_budget_remaining}/250 · {data.rows.length} hits · cache-first
           </div>
         )}
@@ -144,7 +144,7 @@ export function EqsPanel(props: Props) {
           <div className="flex-1 overflow-auto">
             <table className="w-full tabular">
               <thead>
-                <tr className="text-[var(--text-muted)] text-left text-[10px] tracking-wider">
+                <tr className="text-[var(--text-muted)] text-left text-[11px] tracking-wider">
                   <th className="px-2 py-1">TICKER</th>
                   <th className="px-2 py-1">NAME</th>
                   <th className="px-2 py-1">SECTOR</th>
@@ -173,7 +173,7 @@ export function EqsPanel(props: Props) {
                     <td className="px-2 py-1.5 text-right">{fmtCompact(r.market_cap, 1)}</td>
                     <td className="px-2 py-1.5 text-right">{fmtNum(r.price)}</td>
                     <td className="px-2 py-1.5 text-right">{fmtNum(r.pe)}</td>
-                    <td className="px-2 py-1.5 text-right text-[var(--text-muted)] text-[10px]">
+                    <td className="px-2 py-1.5 text-right text-[var(--text-muted)] text-[11px]">
                       {(r.source || "").toUpperCase()}
                     </td>
                   </tr>

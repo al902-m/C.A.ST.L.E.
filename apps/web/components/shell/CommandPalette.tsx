@@ -4,6 +4,7 @@ import { Command } from "cmdk";
 import {
   DESK_MNEMONICS,
   EXPANSION_MNEMONICS,
+  MARKET_MNEMONICS,
   MNEMONIC_LABELS,
   MNEMONICS,
   RISK_MNEMONICS,
@@ -12,7 +13,13 @@ import {
   type Mnemonic,
 } from "@castle/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { fetchSymbolSearch } from "@/lib/api";
 import { playDesktopCue } from "@/lib/desktopAudio";
+import {
+  mergeSymbolHits,
+  searchSymbolCatalog,
+  type SymbolHit,
+} from "@/lib/symbolCatalog";
 import { useShell } from "./ShellContext";
 
 const HISTORY_KEY = "castle.cmd.history.v1";
@@ -20,12 +27,18 @@ const SUGGESTIONS: { value: string; label: string }[] = [
   { value: "AAPL GP", label: "AAPL GP — price chart" },
   { value: "AAPL DES", label: "AAPL DES — description" },
   { value: "AAPL FA", label: "AAPL FA — fundamentals" },
-  { value: "AAPL NEWS", label: "AAPL NEWS — headlines" },
+  { value: "AAPL NEWS", label: "AAPL NEWS — company headlines" },
+  { value: "NEWS", label: "NEWS — ticker-scoped (active symbol)" },
+  { value: "NEWS MARKET", label: "NEWS MARKET — general tape" },
   { value: "WL", label: "WL — watchlist" },
   { value: "MACRO CPIAUCSL", label: "MACRO CPIAUCSL — CPI series" },
   { value: "ECO FEDFUNDS", label: "ECO FEDFUNDS — Fed funds (alias)" },
-  { value: "NEWS", label: "NEWS — market headlines" },
   { value: "AAPL N", label: "AAPL N — news (alias)" },
+  { value: "EXCH", label: "EXCH — exchanges · linked indices" },
+  { value: "IDX", label: "IDX — country equity indices" },
+  { value: "IDX APAC", label: "IDX APAC — Asia-Pacific indices" },
+  { value: "FX", label: "FX — forex majors + ECB" },
+  { value: "FX EUR", label: "FX EUR — ECB matrix base EUR" },
   { value: "HAZ", label: "HAZ — NATURAL disasters (USGS/EONET/GDACS)" },
   { value: "WX", label: "WX — WEATHER (Open-Meteo)" },
   { value: "AIS", label: "AIS — MARITIME vessels" },
@@ -69,17 +82,42 @@ function pushHistory(cmd: string): void {
   localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
 }
 
+/** First token looks like a name/ticker search fragment (not a known mnemonic). */
+function searchToken(query: string): string | null {
+  const raw = query.trim();
+  if (!raw) return null;
+  const first = raw.split(/\s+/)[0] ?? "";
+  if (!first || first.length < 1) return null;
+  const upper = first.toUpperCase();
+  if ((MNEMONICS as readonly string[]).includes(upper)) return null;
+  // Allow multi-word company names until a mnemonic appears
+  const parts = raw.split(/\s+/);
+  const mnemonicIdx = parts.findIndex((p) =>
+    (MNEMONICS as readonly string[]).includes(p.toUpperCase()),
+  );
+  if (mnemonicIdx === 0) return null;
+  if (mnemonicIdx > 0) return parts.slice(0, mnemonicIdx).join(" ");
+  return raw;
+}
+
 export function CommandPalette() {
   const { cmdOpen, setCmdOpen, activeTicker, focusPanel, addToWatchlist } = useShell();
   const [query, setQuery] = useState("");
   const [history, setHistory] = useState<string[]>([]);
+  const [remoteHits, setRemoteHits] = useState<SymbolHit[]>([]);
+  const [searchMeta, setSearchMeta] = useState<{
+    mode?: string;
+    detail?: string;
+    provider?: string;
+  } | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (cmdOpen) {
       setHistory(loadHistory());
       setQuery("");
-      // Defer focus past the opening keyup so the first typed glyph is not dropped
+      setRemoteHits([]);
+      setSearchMeta(null);
       const id = window.setTimeout(() => {
         inputRef.current?.focus();
         inputRef.current?.select();
@@ -110,6 +148,55 @@ export function CommandPalette() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [cmdOpen, setCmdOpen]);
+
+  const token = useMemo(() => searchToken(query), [query]);
+  const localHits = useMemo(
+    () => (token ? searchSymbolCatalog(token, 10) : []),
+    [token],
+  );
+
+  useEffect(() => {
+    if (!token || token.trim().length < 2) {
+      setRemoteHits([]);
+      setSearchMeta(null);
+      return;
+    }
+    const ac = new AbortController();
+    const id = window.setTimeout(() => {
+      void fetchSymbolSearch(token.trim(), 12, ac.signal)
+        .then((res) => {
+          setRemoteHits(
+            (res.results ?? []).map((r) => ({
+              ticker: r.ticker,
+              name: r.name,
+              exchange: r.exchange ?? undefined,
+            })),
+          );
+          setSearchMeta({
+            mode: res.meta?.mode,
+            detail: res.meta?.detail,
+            provider: res.meta?.provider,
+          });
+        })
+        .catch(() => {
+          setRemoteHits([]);
+          setSearchMeta({
+            mode: "UNAVAILABLE",
+            detail: "Symbol search request failed — showing local catalog only",
+            provider: "client",
+          });
+        });
+    }, 180);
+    return () => {
+      window.clearTimeout(id);
+      ac.abort();
+    };
+  }, [token]);
+
+  const symbolHits = useMemo(
+    () => mergeSymbolHits(localHits, remoteHits, 12),
+    [localHits, remoteHits],
+  );
 
   const parsed = useMemo(() => parseCommand(query), [query]);
 
@@ -165,6 +252,22 @@ export function CommandPalette() {
     [activeTicker, addToWatchlist, focusPanel, setCmdOpen],
   );
 
+  const selectSymbol = useCallback(
+    (hit: SymbolHit) => {
+      const rest = query.trim().split(/\s+/).slice(1);
+      const trailingMnemonic = rest.find((t) =>
+        (MNEMONICS as readonly string[]).includes(t.toUpperCase()),
+      );
+      if (trailingMnemonic) {
+        run(`${hit.ticker} ${trailingMnemonic.toUpperCase()}`);
+        return;
+      }
+      setQuery(hit.ticker);
+      addToWatchlist(hit.ticker);
+    },
+    [addToWatchlist, query, run],
+  );
+
   if (!cmdOpen) return null;
 
   return (
@@ -187,44 +290,85 @@ export function CommandPalette() {
           }
         }}
       >
+        <div
+          className="px-3 pt-2 text-[10px] tracking-[0.14em] text-[var(--text-muted)]"
+          style={{ borderColor: "var(--border-subtle)" }}
+        >
+          CMD · mnemonic router · ticker ↔ issuer lookup
+        </div>
         <div className="flex items-center gap-2 px-3 border-b" style={{ borderColor: "var(--border-subtle)" }}>
           <span className="text-[var(--accent-amber)] animate-pulse">▶</span>
           <Command.Input
             ref={inputRef}
             value={query}
             onValueChange={setQuery}
-            placeholder={`${activeTicker} GP · EQS · COMP · PORT`}
+            placeholder={`${activeTicker} GP · EMP.A · Nestle · NVDA DES`}
             className="flex-1 bg-transparent outline-none py-3 text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
             autoFocus
           />
-          <kbd className="text-[10px] text-[var(--text-muted)] tracking-wider">GO ↵</kbd>
+          <kbd className="text-[11px] text-[var(--text-muted)] tracking-wider">GO ↵</kbd>
         </div>
 
         <Command.List className="max-h-80 overflow-auto p-1">
-          <Command.Empty className="px-3 py-4 text-[var(--text-muted)] text-xs">
-            Type a mnemonic — e.g. AAPL GP, EQS, AAPL COMP, PORT
+          <Command.Empty className="px-3 py-4 text-[var(--text-muted)] text-[13px]">
+            {searchMeta?.mode === "UNAVAILABLE"
+              ? `No symbols · lookup degraded (${searchMeta.detail || "provider error"})`
+              : token && token.trim().length >= 2 && symbolHits.length === 0
+                ? `No match for “${token.trim()}” — try ticker, issuer name, or venue suffix (e.g. EMP.A, Nestle, 7203.T)`
+                : "Ticker, issuer name, or mnemonic — e.g. Apple, EMP.A, Nestle, AAPL GP"}
           </Command.Empty>
 
-          {parsed.ticker && !parsed.mnemonic && (
-            <Command.Group heading="Ticker suggestions">
-              {(["GP", "DES", "FA", "NEWS", "COMP", "SOC", "AWARE", "THREAT"] as Mnemonic[]).map((m) => (
+          {searchMeta?.mode === "UNAVAILABLE" && symbolHits.length === 0 && (
+            <div className="px-3 py-2 text-[11px] tracking-wide text-[var(--accent-amber)]">
+              SEARCH DEGRADED · {searchMeta.detail || "provider unavailable"}
+            </div>
+          )}
+
+          {symbolHits.length > 0 && (
+            <Command.Group heading="Symbols · ticker ↔ company">
+              {symbolHits.map((h) => (
                 <Command.Item
-                  key={m}
-                  value={`${parsed.ticker} ${m}`}
-                  onSelect={() => run(`${parsed.ticker} ${m}`)}
+                  key={`${h.ticker}|${h.exchange || ""}`}
+                  value={`sym:${h.ticker}:${h.exchange || ""}:${h.name}`}
+                  onSelect={() => selectSymbol(h)}
                   className="castle-cmd-item"
                 >
-                  <span className="text-[var(--accent-amber)]">{parsed.ticker}</span> {m}
-                  <span className="ml-auto text-[var(--text-muted)] text-[10px]">
-                    {MNEMONIC_LABELS[m]}
+                  <span className="text-[var(--accent-amber)] w-[5.5rem] inline-block shrink-0 truncate">
+                    {h.ticker}
                   </span>
+                  <span className="truncate text-[var(--text-primary)]">{h.name}</span>
+                  {h.exchange ? (
+                    <span className="ml-auto text-[10px] tracking-wider text-[var(--text-muted)] shrink-0">
+                      {h.exchange}
+                    </span>
+                  ) : null}
                 </Command.Item>
               ))}
             </Command.Group>
           )}
 
+          {parsed.ticker && !parsed.mnemonic && (
+            <Command.Group heading="Panels · apply active symbol">
+              {(["GP", "DES", "FA", "NEWS", "COMP", "SOC", "AWARE", "THREAT"] as Mnemonic[]).map(
+                (m) => (
+                  <Command.Item
+                    key={m}
+                    value={`${parsed.ticker} ${m}`}
+                    onSelect={() => run(`${parsed.ticker} ${m}`)}
+                    className="castle-cmd-item"
+                  >
+                    <span className="text-[var(--accent-amber)]">{parsed.ticker}</span> {m}
+                    <span className="ml-auto text-[var(--text-muted)] text-[11px]">
+                      {MNEMONIC_LABELS[m]}
+                    </span>
+                  </Command.Item>
+                ),
+              )}
+            </Command.Group>
+          )}
+
           {history.length > 0 && (
-            <Command.Group heading="Recent">
+            <Command.Group heading="Recent · session recall">
               {history.map((h) => (
                 <Command.Item
                   key={h}
@@ -238,7 +382,7 @@ export function CommandPalette() {
             </Command.Group>
           )}
 
-          <Command.Group heading="Mnemonics">
+          <Command.Group heading="Mnemonics · workspace modules">
             {filteredMnemonics.map((m) => (
               <Command.Item
                 key={m}
@@ -259,30 +403,35 @@ export function CommandPalette() {
                 <span className="text-[var(--accent-amber)] w-14 inline-block">{m}</span>
                 <span className="text-[var(--text-muted)]">{MNEMONIC_LABELS[m]}</span>
                 {(EXPANSION_MNEMONICS as readonly string[]).includes(m) && (
-                  <span className="ml-auto text-[9px] tracking-wider text-[var(--text-muted)]">
+                  <span className="ml-auto text-[10px] tracking-wider text-[var(--text-muted)]">
                     P5
                   </span>
                 )}
                 {(DESK_MNEMONICS as readonly string[]).includes(m) && (
-                  <span className="ml-auto text-[9px] tracking-wider text-[var(--text-muted)]">
+                  <span className="ml-auto text-[10px] tracking-wider text-[var(--text-muted)]">
                     P6
                   </span>
                 )}
                 {(RISK_MNEMONICS as readonly string[]).includes(m) && (
-                  <span className="ml-auto text-[9px] tracking-wider text-[var(--text-muted)]">
+                  <span className="ml-auto text-[10px] tracking-wider text-[var(--text-muted)]">
                     P8
                   </span>
                 )}
                 {(SOCIAL_MNEMONICS as readonly string[]).includes(m) && (
-                  <span className="ml-auto text-[9px] tracking-wider text-[var(--text-muted)]">
+                  <span className="ml-auto text-[10px] tracking-wider text-[var(--text-muted)]">
                     P11
+                  </span>
+                )}
+                {(MARKET_MNEMONICS as readonly string[]).includes(m) && (
+                  <span className="ml-auto text-[10px] tracking-wider text-[var(--text-muted)]">
+                    MKT
                   </span>
                 )}
               </Command.Item>
             ))}
           </Command.Group>
 
-          <Command.Group heading="Examples">
+          <Command.Group heading="Examples · launch patterns">
             {filteredSuggestions.map((s) => (
               <Command.Item
                 key={s.value}

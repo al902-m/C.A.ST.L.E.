@@ -23,6 +23,9 @@ export const MNEMONICS = [
   "AWARE",
   "THREAT",
   "ASM",
+  "EXCH",
+  "IDX",
+  "FX",
 ] as const;
 
 export type Mnemonic = (typeof MNEMONICS)[number];
@@ -89,6 +92,15 @@ export const MNEMONIC_ALIASES: Record<string, Mnemonic> = {
   AWARENESS: "AWARE",
   ASSESS: "THREAT",
   ASSESSMENT: "THREAT",
+  EXCHANGE: "EXCH",
+  EXCHANGES: "EXCH",
+  INDEX: "IDX",
+  INDICES: "IDX",
+  INDEXES: "IDX",
+  WEI: "IDX",
+  FOREX: "FX",
+  CURRENCY: "FX",
+  CCY: "FX",
 };
 
 export const MNEMONIC_LABELS: Record<Mnemonic, string> = {
@@ -115,6 +127,9 @@ export const MNEMONIC_LABELS: Record<Mnemonic, string> = {
   AWARE: "Open-vector awareness heat (0–100)",
   THREAT: "Context pressure / disruption assessment",
   ASM: "Assessment alias → THREAT",
+  EXCH: "Exchanges · linked country indices",
+  IDX: "Country / region equity indices",
+  FX: "Forex majors + ECB reference",
 };
 
 /** Phase 1–4 equity/core modules (unchanged behaviour). */
@@ -131,6 +146,9 @@ export const RISK_MNEMONICS = ["GEO", "CONFLICT", "RISK", "OVERLAP"] as const;
 
 /** Phase 11 social awareness + threat (free/open sources only). */
 export const SOCIAL_MNEMONICS = ["SOC", "AWARE", "THREAT", "ASM"] as const;
+
+/** Market coverage boards (free delayed Stooq / Frankfurter). */
+export const MARKET_MNEMONICS = ["EXCH", "IDX", "FX"] as const;
 
 export function resolveMnemonic(token: string): Mnemonic | null {
   const upper = token.trim().toUpperCase();

@@ -18,6 +18,7 @@ from app.routers import (
     hazards,
     health,
     macro,
+    markets,
     news,
     providers,
     quotes,
@@ -25,6 +26,7 @@ from app.routers import (
     screener,
     social,
     stream,
+    symbols,
     threat,
     weather,
 )
@@ -61,12 +63,14 @@ def create_app() -> FastAPI:
     app.include_router(fundamentals.router)
     app.include_router(news.router)
     app.include_router(macro.router)
+    app.include_router(markets.router)
     app.include_router(hazards.router)
     app.include_router(weather.router)
     app.include_router(ais.router)
     app.include_router(air.router)
     app.include_router(crypto.router)
     app.include_router(screener.router)
+    app.include_router(symbols.router)
     app.include_router(compare.router)
     app.include_router(risk.router)
     app.include_router(social.router)

@@ -181,7 +181,7 @@ def build_provider_status(settings: Settings, cache: SQLiteTTLCache) -> dict[str
             "configured": True,
             "role": "CRYPTO spot primary (optional; keyless)",
             "status": "ready",
-            "detail": "CoinGecko public API — not Hyperliquid/Bloomberg",
+            "detail": "CoinGecko public API — not Hyperliquid / proprietary feeds",
             "remaining_budget": None,
         },
         {
@@ -189,7 +189,7 @@ def build_provider_status(settings: Settings, cache: SQLiteTTLCache) -> dict[str
             "configured": True,
             "role": "CRYPTO spot fallback (keyless public tickers)",
             "status": "ready",
-            "detail": "OKX /api/v5/market/tickers SPOT — not perps / not Bloomberg",
+            "detail": "OKX /api/v5/market/tickers SPOT — not perps / not proprietary terminal feeds",
             "remaining_budget": None,
         },
         # Phase 8 — risk overlays (reuse existing feeds; no new secrets)
@@ -252,6 +252,22 @@ def build_provider_status(settings: Settings, cache: SQLiteTTLCache) -> dict[str
             "role": "THREAT / ASM pressure & disruption heuristics",
             "status": "ready",
             "detail": "Context-aware research desk ensemble — not a forecast",
+            "remaining_budget": None,
+        },
+        {
+            "name": "stooq",
+            "configured": True,
+            "role": "EXCH / IDX / FX delayed quotes (keyless)",
+            "status": "ready",
+            "detail": "Stooq CSV batch — indices, forex majors, linked exchange board",
+            "remaining_budget": None,
+        },
+        {
+            "name": "frankfurter",
+            "configured": True,
+            "role": "FX ECB reference rates (keyless)",
+            "status": "ready",
+            "detail": "Frankfurter / ECB daily reference — no API key",
             "remaining_budget": None,
         },
     ]

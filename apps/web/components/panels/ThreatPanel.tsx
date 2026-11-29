@@ -14,12 +14,44 @@ type Props = IDockviewPanelProps<{
   subject?: string;
 }>;
 
-const CONTEXTS: { id: ThreatContext; label: string }[] = [
-  { id: "equity", label: "EQUITY" },
-  { id: "natural", label: "NATURAL" },
-  { id: "maritime", label: "MARITIME" },
-  { id: "geopolitical", label: "GEO" },
-  { id: "weather", label: "WX" },
+type AssessTab = "overview" | "factors" | "method" | "modes";
+
+const CONTEXTS: {
+  id: ThreatContext;
+  label: string;
+  purpose: string;
+  metric: string;
+}[] = [
+  {
+    id: "equity",
+    label: "EQUITY",
+    purpose: "Ticker pressure · quote/vol/news heat",
+    metric: "PRESSURE",
+  },
+  {
+    id: "natural",
+    label: "NATURAL",
+    purpose: "Disaster density · energy/shipping beta",
+    metric: "DISRUPTION",
+  },
+  {
+    id: "maritime",
+    label: "MARITIME",
+    purpose: "AIS friction · chokepoint overlays",
+    metric: "FRICTION",
+  },
+  {
+    id: "geopolitical",
+    label: "GEO",
+    purpose: "Conflict stress · FX/energy watch",
+    metric: "STRESS",
+  },
+  {
+    id: "weather",
+    label: "WX",
+    purpose: "Alert load · crop/energy sensitivity",
+    metric: "SENSITIVITY",
+  },
 ];
 
 export function ThreatPanel(props: Props) {
@@ -28,6 +60,7 @@ export function ThreatPanel(props: Props) {
   const ticker = (tickerParam || activeTicker || "").toUpperCase() || null;
   const initialCtx = (props.params?.context as ThreatContext) || "equity";
   const [context, setContext] = useState<ThreatContext>(initialCtx);
+  const [tab, setTab] = useState<AssessTab>("overview");
   const debouncedTicker = useDebouncedValue(ticker, 300);
   const debouncedCtx = useDebouncedValue(context, 200);
   const debouncedSubject = useDebouncedValue(props.params?.subject || "", 300);
@@ -35,7 +68,6 @@ export function ThreatPanel(props: Props) {
   const [data, setData] = useState<ThreatResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [showMethod, setShowMethod] = useState(false);
 
   useEffect(() => {
     if (props.params?.context) {
@@ -81,6 +113,8 @@ export function ThreatPanel(props: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedTicker, debouncedCtx, debouncedSubject, setLastCacheHit, setLastProvider]);
 
+  const ctxMeta = CONTEXTS.find((c) => c.id === context) ?? CONTEXTS[0]!;
+
   const metricLabel = useMemo(() => {
     switch (data?.metric_kind) {
       case "disruption":
@@ -106,9 +140,10 @@ export function ThreatPanel(props: Props) {
       {loading && !data ? (
         <Skeleton rows={10} />
       ) : (
-        <div className="h-full flex flex-col font-mono text-xs min-h-0">
+        <div className="h-full flex flex-col font-mono text-[13px] min-h-0">
+          {/* Context modes */}
           <div
-            className="flex items-center border-b shrink-0 text-[9px] tracking-[0.14em]"
+            className="flex items-center border-b shrink-0 text-[10px] tracking-[0.14em]"
             style={{ borderColor: "var(--border-subtle)" }}
           >
             {CONTEXTS.map((c) => {
@@ -124,56 +159,141 @@ export function ThreatPanel(props: Props) {
                     color: on ? "var(--accent-amber)" : "var(--text-muted)",
                     boxShadow: on ? "inset 0 -1px 0 var(--accent-amber)" : undefined,
                   }}
+                  title={c.purpose}
                 >
                   {c.label}
                 </button>
               );
             })}
-            <button
-              type="button"
-              className="ml-auto px-2.5 py-1.5 text-[var(--text-muted)] hover:text-[var(--accent-amber)]"
-              onClick={() => setShowMethod((v) => !v)}
-            >
-              METHOD
-            </button>
           </div>
-
           <div
-            className="px-2.5 py-2.5 border-b shrink-0"
+            className="px-2.5 py-1 text-[10px] tracking-[0.14em] text-[var(--text-muted)] border-b shrink-0"
             style={{ borderColor: "var(--border-subtle)" }}
           >
-            <div className="text-[9px] text-[var(--text-muted)] tracking-[0.14em]">
-              {metricLabel}
-              <span className="opacity-40"> · </span>
-              HEURISTIC
-              {loading ? <span className="opacity-60"> · UPDATING</span> : null}
-            </div>
-            <div className="flex items-baseline gap-3 mt-1.5">
-              <span className="text-[28px] leading-none tabular text-[var(--accent-amber)]">
-                {data?.metric_pct != null ? `${data.metric_pct.toFixed(0)}%` : "—"}
-              </span>
-              <span className="text-[10px] text-[var(--text-muted)] tabular tracking-wide">
-                conf {data?.confidence_pct != null ? `${data.confidence_pct.toFixed(0)}%` : "—"}
-              </span>
-              {data?.direction ? (
-                <span className="text-[10px] tracking-[0.12em] text-[var(--text-muted)] uppercase">
-                  {data.direction.replace("_", " ")}
-                </span>
-              ) : null}
-            </div>
-            <p className="mt-2 text-[var(--text-primary)] leading-snug tracking-wide">
-              {data?.summary}
-            </p>
+            MODE · {ctxMeta.purpose}
           </div>
 
-          {showMethod ? (
+          {/* Assessment menu */}
+          <div
+            className="flex items-center border-b shrink-0 text-[10px] tracking-[0.14em]"
+            style={{ borderColor: "var(--border-subtle)" }}
+          >
+            {(
+              [
+                { id: "overview", label: "OVERVIEW", why: "Score · summary" },
+                { id: "factors", label: "FACTORS", why: "Weighted inputs" },
+                { id: "method", label: "METHOD", why: "Ensemble weights" },
+                { id: "modes", label: "MODES", why: "Context catalog" },
+              ] as const
+            ).map((t) => {
+              const on = tab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setTab(t.id)}
+                  className="px-2.5 py-1.5 border-r"
+                  style={{
+                    borderColor: "var(--border-subtle)",
+                    color: on ? "var(--accent-amber)" : "var(--text-muted)",
+                    boxShadow: on ? "inset 0 -1px 0 var(--accent-amber)" : undefined,
+                  }}
+                  title={t.why}
+                >
+                  {t.label}
+                </button>
+              );
+            })}
+            <span className="ml-auto px-2 text-[var(--text-muted)] truncate hidden sm:inline">
+              Assessment · heuristic desk tool
+            </span>
+          </div>
+
+          {tab === "overview" ? (
             <div
-              className="px-2.5 py-2 border-b text-[10px] shrink-0 max-h-32 overflow-auto"
+              className="px-2.5 py-2.5 border-b shrink-0"
               style={{ borderColor: "var(--border-subtle)" }}
             >
-              <div className="tracking-[0.14em] text-[var(--text-muted)] mb-1.5">WEIGHTS</div>
+              <div className="text-[10px] text-[var(--text-muted)] tracking-[0.14em]">
+                {metricLabel}
+                <span className="opacity-40"> · </span>
+                HEURISTIC · not a forecast
+                {loading ? <span className="opacity-60"> · UPDATING</span> : null}
+              </div>
+              <div className="flex items-baseline gap-3 mt-1.5">
+                <span className="text-[28px] leading-none tabular text-[var(--accent-amber)]">
+                  {data?.metric_pct != null ? `${data.metric_pct.toFixed(0)}%` : "—"}
+                </span>
+                <span className="text-[11px] text-[var(--text-muted)] tabular tracking-wide">
+                  conf {data?.confidence_pct != null ? `${data.confidence_pct.toFixed(0)}%` : "—"}
+                </span>
+                {data?.direction ? (
+                  <span className="text-[11px] tracking-[0.12em] text-[var(--text-muted)] uppercase">
+                    {data.direction.replace("_", " ")}
+                  </span>
+                ) : null}
+              </div>
+              <p className="mt-2 text-[var(--text-primary)] leading-snug tracking-wide">
+                {data?.summary}
+              </p>
+            </div>
+          ) : null}
+
+          {tab === "factors" ? (
+            <div className="flex-1 overflow-auto min-h-0">
+              <div className="px-2.5 py-1.5 text-[10px] tracking-[0.14em] text-[var(--text-muted)] border-b"
+                style={{ borderColor: "var(--border-subtle)" }}
+              >
+                FACTORS · live inputs · coverage drives confidence
+              </div>
+              <ul>
+                {(data?.inputs ?? []).map((inp) => (
+                  <li
+                    key={inp.id}
+                    className="px-2.5 py-1.5 border-b"
+                    style={{ borderColor: "var(--border-subtle)" }}
+                  >
+                    <div className="flex items-baseline gap-2">
+                      <span className="tracking-wide">{inp.label}</span>
+                      <span className="text-[10px] text-[var(--text-muted)] tabular">
+                        w{(inp.weight * 100).toFixed(0)}%
+                      </span>
+                      <span className="ml-auto tabular">
+                        {inp.available && inp.value != null ? inp.value.toFixed(0) : "—"}
+                      </span>
+                      <span
+                        className="text-[10px] tracking-[0.12em] w-8 text-right"
+                        style={{
+                          color: inp.available ? "var(--text-muted)" : "var(--semantic-down)",
+                        }}
+                      >
+                        {inp.available ? "OK" : "N/A"}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-[var(--text-muted)] mt-0.5 tracking-wide">
+                      {inp.detail}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          {tab === "method" ? (
+            <div className="flex-1 overflow-auto min-h-0 px-2.5 py-2 space-y-2">
+              <div className="text-[10px] tracking-[0.14em] text-[var(--text-muted)]">
+                METHOD · weighted ensemble · cache-first open sources
+              </div>
+              <p className="text-[11px] text-[var(--text-muted)] leading-snug">
+                Metric = coverage-weighted mean of available factors. Confidence scales with
+                input coverage (≤85%). Equity uses quote change, bar-range vol, AWARE heat, and
+                headline tone when present. Non-equity modes pull RISK / HAZ / AIS / WX overlays.
+              </p>
+              <div className="text-[10px] tracking-[0.14em] text-[var(--text-muted)] pt-1">
+                WEIGHTS · {ctxMeta.label}
+              </div>
               {(data?.methodology ?? []).map((w) => (
-                <div key={w.id} className="flex gap-2 py-0.5 leading-snug">
+                <div key={w.id} className="flex gap-2 py-0.5 leading-snug text-[12px]">
                   <span className="w-8 tabular text-[var(--text-muted)] shrink-0">
                     {(w.weight * 100).toFixed(0)}%
                   </span>
@@ -186,57 +306,110 @@ export function ThreatPanel(props: Props) {
             </div>
           ) : null}
 
-          <div
-            className="flex items-center gap-3 px-2.5 py-1 text-[9px] tracking-[0.14em] text-[var(--text-muted)] border-b shrink-0"
-            style={{ borderColor: "var(--border-subtle)" }}
-          >
-            <span>INPUTS</span>
-            <button
-              type="button"
-              className="ml-auto hover:text-[var(--accent-amber)]"
-              onClick={() => focusPanel("SOC", debouncedTicker)}
-            >
-              SOC
-            </button>
-            <button
-              type="button"
-              className="hover:text-[var(--accent-amber)]"
-              onClick={() => focusPanel("AWARE", debouncedTicker)}
-            >
-              AWARE
-            </button>
-          </div>
-
-          <ul className="flex-1 overflow-auto">
-            {(data?.inputs ?? []).map((inp) => (
-              <li
-                key={inp.id}
-                className="px-2.5 py-1.5 border-b"
+          {tab === "modes" ? (
+            <div className="flex-1 overflow-auto min-h-0">
+              <div
+                className="px-2.5 py-1.5 text-[10px] tracking-[0.14em] text-[var(--text-muted)] border-b"
                 style={{ borderColor: "var(--border-subtle)" }}
               >
-                <div className="flex items-baseline gap-2">
-                  <span className="tracking-wide">{inp.label}</span>
-                  <span className="ml-auto tabular">
-                    {inp.available && inp.value != null ? inp.value.toFixed(0) : "—"}
-                  </span>
-                  <span
-                    className="text-[9px] tracking-[0.12em] w-8 text-right"
-                    style={{
-                      color: inp.available ? "var(--text-muted)" : "var(--semantic-down)",
-                    }}
+                MODES · context switches metric kind
+              </div>
+              <ul>
+                {CONTEXTS.map((c) => (
+                  <li key={c.id}>
+                    <button
+                      type="button"
+                      className="w-full text-left px-2.5 py-2 border-b hover:bg-[var(--bg-elevated)]"
+                      style={{
+                        borderColor: "var(--border-subtle)",
+                        boxShadow:
+                          context === c.id ? "inset 2px 0 0 var(--accent-amber)" : undefined,
+                      }}
+                      onClick={() => {
+                        setContext(c.id);
+                        setTab("overview");
+                      }}
+                    >
+                      <div className="flex items-baseline gap-2">
+                        <span
+                          className="tracking-[0.14em] text-[11px]"
+                          style={{
+                            color:
+                              context === c.id ? "var(--accent-amber)" : "var(--text-primary)",
+                          }}
+                        >
+                          {c.label}
+                        </span>
+                        <span className="text-[10px] text-[var(--text-muted)] tracking-wider">
+                          → {c.metric}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-[var(--text-muted)] mt-0.5">{c.purpose}</div>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          {tab === "overview" ? (
+            <>
+              <div
+                className="flex items-center gap-3 px-2.5 py-1 text-[10px] tracking-[0.14em] text-[var(--text-muted)] border-b shrink-0"
+                style={{ borderColor: "var(--border-subtle)" }}
+              >
+                <span>INPUTS · cross-link</span>
+                <button
+                  type="button"
+                  className="ml-auto hover:text-[var(--accent-amber)]"
+                  onClick={() => focusPanel("SOC", debouncedTicker)}
+                >
+                  SOC
+                </button>
+                <button
+                  type="button"
+                  className="hover:text-[var(--accent-amber)]"
+                  onClick={() => focusPanel("AWARE", debouncedTicker)}
+                >
+                  AWARE
+                </button>
+                <button
+                  type="button"
+                  className="hover:text-[var(--accent-amber)]"
+                  onClick={() => setTab("factors")}
+                >
+                  FACTORS
+                </button>
+              </div>
+              <ul className="flex-1 overflow-auto min-h-0">
+                {(data?.inputs ?? []).slice(0, 6).map((inp) => (
+                  <li
+                    key={inp.id}
+                    className="px-2.5 py-1.5 border-b"
+                    style={{ borderColor: "var(--border-subtle)" }}
                   >
-                    {inp.available ? "OK" : "N/A"}
-                  </span>
-                </div>
-                <div className="text-[10px] text-[var(--text-muted)] mt-0.5 tracking-wide">
-                  {inp.detail}
-                </div>
-              </li>
-            ))}
-          </ul>
+                    <div className="flex items-baseline gap-2">
+                      <span className="tracking-wide">{inp.label}</span>
+                      <span className="ml-auto tabular">
+                        {inp.available && inp.value != null ? inp.value.toFixed(0) : "—"}
+                      </span>
+                      <span
+                        className="text-[10px] tracking-[0.12em] w-8 text-right"
+                        style={{
+                          color: inp.available ? "var(--text-muted)" : "var(--semantic-down)",
+                        }}
+                      >
+                        {inp.available ? "OK" : "N/A"}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
 
           <div
-            className="px-2.5 py-2 text-[9px] text-[var(--text-muted)] border-t shrink-0 leading-snug tracking-wide"
+            className="px-2.5 py-2 text-[10px] text-[var(--text-muted)] border-t shrink-0 leading-snug tracking-wide"
             style={{ borderColor: "var(--border-subtle)" }}
           >
             {data?.disclaimer ??

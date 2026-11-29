@@ -1,8 +1,8 @@
 {
   "name": "@castle/desktop",
-  "version": "0.12.1",
+  "version": "0.12.6",
   "private": true,
-  "description": "C.A.S.T.L.E. Windows Electron desktop (NSIS + sidecars + auto-update + audio + Phase 12 disclaimer/hardware; tip includes #14+#15; 0.12.1 castle:// shell fix)",
+  "description": "C.A.S.T.L.E. Windows Electron desktop (NSIS + sidecars + auto-update + audio + Phase 12; tip 0.12.6 global ticker search EMP.A/TSX + multi-exchange CMD)",
   "main": "main.js",
   "author": "C.A.S.T.L.E.",
   "scripts": {
@@ -25,7 +25,7 @@
   "build": {
     "appId": "com.castle.workstation",
     "productName": "C.A.S.T.L.E.",
-    "copyright": "Personal use — not affiliated with Bloomberg L.P.",
+    "copyright": "Personal use \u2014 independent research workstation; not affiliated with commercial market-data vendors.",
     "electronVersion": "33.4.11",
     "npmRebuild": false,
     "nodeGypRebuild": false,
@@ -112,7 +112,9 @@
       "shortcutName": "C.A.S.T.L.E.",
       "deleteAppDataOnUninstall": false,
       "differentialPackage": true,
-      "runAfterFinish": true
+      "runAfterFinish": true,
+      "include": "installer.nsh",
+      "warningsAsErrors": false
     },
     "portable": {
       "artifactName": "CASTLE-Portable-${version}-${arch}.${ext}"
@@ -128,7 +130,8 @@
     "asar": true,
     "compression": "maximum",
     "asarUnpack": [
-      "**/*.node"
+      "**/*.node",
+      "**/assets/audio/**"
     ]
   }
 }

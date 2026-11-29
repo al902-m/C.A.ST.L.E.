@@ -83,9 +83,9 @@ export function PortPanel(props: Props) {
 
   return (
     <PanelChrome title="PORT · NOTEPAD" meta={anyMeta} error={null}>
-      <div className="h-full flex flex-col min-h-0 font-mono text-xs">
+      <div className="h-full flex flex-col min-h-0 font-mono text-[13px]">
         <div
-          className="shrink-0 px-2 py-1 text-[10px] text-[var(--text-muted)] border-b"
+          className="shrink-0 px-2 py-1 text-[11px] text-[var(--text-muted)] border-b"
           style={{ borderColor: "var(--border-subtle)" }}
         >
           Personal notepad · localStorage only · not a brokerage OMS / not a system of record
@@ -114,7 +114,7 @@ export function PortPanel(props: Props) {
           }}
         >
           <label className="flex flex-col gap-0.5">
-            <span className="text-[10px] text-[var(--text-muted)] tracking-wider">TICKER</span>
+            <span className="text-[11px] text-[var(--text-muted)] tracking-wider">TICKER</span>
             <input
               value={tickerIn}
               onChange={(e) => setTickerIn(e.target.value.toUpperCase())}
@@ -124,7 +124,7 @@ export function PortPanel(props: Props) {
             />
           </label>
           <label className="flex flex-col gap-0.5">
-            <span className="text-[10px] text-[var(--text-muted)] tracking-wider">SHARES</span>
+            <span className="text-[11px] text-[var(--text-muted)] tracking-wider">SHARES</span>
             <input
               value={sharesIn}
               onChange={(e) => setSharesIn(e.target.value)}
@@ -134,7 +134,7 @@ export function PortPanel(props: Props) {
             />
           </label>
           <label className="flex flex-col gap-0.5">
-            <span className="text-[10px] text-[var(--text-muted)] tracking-wider">AVG COST</span>
+            <span className="text-[11px] text-[var(--text-muted)] tracking-wider">AVG COST</span>
             <input
               value={costIn}
               onChange={(e) => setCostIn(e.target.value)}
@@ -144,7 +144,7 @@ export function PortPanel(props: Props) {
             />
           </label>
           <label className="flex flex-col gap-0.5 col-span-2">
-            <span className="text-[10px] text-[var(--text-muted)] tracking-wider">NOTES</span>
+            <span className="text-[11px] text-[var(--text-muted)] tracking-wider">NOTES</span>
             <input
               value={notesIn}
               onChange={(e) => setNotesIn(e.target.value)}
@@ -165,7 +165,7 @@ export function PortPanel(props: Props) {
         </form>
 
         <div
-          className="shrink-0 flex gap-4 px-3 py-1.5 text-[10px] tracking-wider border-b tabular"
+          className="shrink-0 flex gap-4 px-3 py-1.5 text-[11px] tracking-wider border-b tabular"
           style={{ borderColor: "var(--border-subtle)" }}
         >
           <span>
@@ -186,7 +186,7 @@ export function PortPanel(props: Props) {
           <div className="flex-1 overflow-auto">
             <table className="w-full tabular">
               <thead>
-                <tr className="text-[var(--text-muted)] text-left text-[10px] tracking-wider">
+                <tr className="text-[var(--text-muted)] text-left text-[11px] tracking-wider">
                   <th className="px-2 py-1">TICKER</th>
                   <th className="px-2 py-1 text-right">SHARES</th>
                   <th className="px-2 py-1 text-right">AVG</th>

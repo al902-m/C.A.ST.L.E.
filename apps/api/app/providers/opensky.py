@@ -4,31 +4,34 @@ from datetime import datetime, timezone
 
 import httpx
 
+from app.providers.air_meta import OPERATORS, enrich_aircraft
 from app.providers.base import ProviderResult
 
 STATES = "https://opensky-network.org/api/states/all"
 
 # Common cargo / freighter callsign prefixes (ICAO airline designators)
-CARGO_PREFIXES = (
-    "FDX",  # FedEx
-    "UPS",  # UPS
-    "GTI",  # Atlas Air
-    "CLX",  # Cargolux
-    "CAO",  # Air China Cargo
-    "CKK",  # China Cargo
-    "ABR",  # Air Contractors / ASL
-    "BOX",  # Aerologic
-    "GEC",  # Lufthansa Cargo
-    "DHX",  # DHL Aero Expreso / related
+CARGO_PREFIXES = tuple(
+    k for k, v in OPERATORS.items() if v.get("role") in ("cargo", "mixed")
+) or (
+    "FDX",
+    "UPS",
+    "GTI",
+    "CLX",
+    "CAO",
+    "CKK",
+    "ABR",
+    "BOX",
+    "GEC",
+    "DHX",
     "DHL",
-    "PAC",  # Polar Air Cargo
-    "MPH",  # Martinair Cargo
-    "NCA",  # Nippon Cargo
-    "CKS",  # Kalitta
-    "SOO",  # Southern Air
-    "ICV",  # Cargolux Italia
-    "HHN",  # Hahn Air / cargo ops
-    "QTR",  # Qatar (often freighters with QTR)
+    "PAC",
+    "MPH",
+    "NCA",
+    "CKS",
+    "SOO",
+    "ICV",
+    "HHN",
+    "QTR",
 )
 
 
@@ -92,18 +95,21 @@ async def fetch_states(
                 if cargo_only and not cargo:
                     continue
                 aircraft.append(
-                    {
-                        "icao24": str(row[0]),
-                        "callsign": callsign,
-                        "origin_country": row[2],
-                        "lon": row[5],
-                        "lat": row[6],
-                        "altitude_m": row[7],
-                        "on_ground": row[8] if len(row) > 8 else None,
-                        "velocity_ms": row[9] if len(row) > 9 else None,
-                        "heading": row[10] if len(row) > 10 else None,
-                        "cargo": cargo,
-                    }
+                    enrich_aircraft(
+                        {
+                            "icao24": str(row[0]),
+                            "callsign": callsign,
+                            "origin_country": row[2],
+                            "lon": row[5],
+                            "lat": row[6],
+                            "altitude_m": row[7],
+                            "on_ground": row[8] if len(row) > 8 else None,
+                            "velocity_ms": row[9] if len(row) > 9 else None,
+                            "heading": row[10] if len(row) > 10 else None,
+                            "cargo": cargo,
+                            "aircraft_type": None,
+                        }
+                    )
                 )
                 if len(aircraft) >= limit:
                     break

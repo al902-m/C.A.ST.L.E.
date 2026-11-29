@@ -87,7 +87,7 @@ export function FaPanel(props: Props) {
       {loading ? (
         <Skeleton />
       ) : (
-        <div className="h-full flex flex-col min-h-0 font-mono text-xs">
+        <div className="h-full flex flex-col min-h-0 font-mono text-[13px]">
           <table className="w-full tabular shrink-0">
             <tbody>
               {ratioRows.map(([k, v]) => (
@@ -101,7 +101,7 @@ export function FaPanel(props: Props) {
 
           {chartData.length > 0 && (
             <div className="flex-1 min-h-[140px] px-1 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
-              <div className="px-2 text-[10px] text-[var(--text-muted)] tracking-wider mb-1">
+              <div className="px-2 text-[11px] text-[var(--text-muted)] tracking-wider mb-1">
                 INCOME · REVENUE / NET
               </div>
               <ResponsiveContainer width="100%" height="85%">
@@ -134,7 +134,7 @@ export function FaPanel(props: Props) {
 
           {(data?.filings?.length ?? 0) > 0 && (
             <div className="shrink-0 border-t px-3 py-2" style={{ borderColor: "var(--border-subtle)" }}>
-              <div className="text-[10px] text-[var(--text-muted)] tracking-wider mb-1">SEC FILINGS</div>
+              <div className="text-[11px] text-[var(--text-muted)] tracking-wider mb-1">SEC FILINGS</div>
               <ul className="space-y-1">
                 {data!.filings!.slice(0, 5).map((f, i) => (
                   <li key={`${f.form}-${f.filed_at}-${i}`} className="flex gap-2">

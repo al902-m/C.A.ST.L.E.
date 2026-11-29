@@ -1,4 +1,4 @@
-"""OKX public spot ticker fallback (keyless) — not Hyperliquid / Bloomberg."""
+"""OKX public spot ticker fallback (keyless) — not Hyperliquid / proprietary terminal feeds."""
 
 from __future__ import annotations
 

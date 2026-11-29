@@ -27,6 +27,9 @@ import { GeoPanel, RiskPanel } from "@/components/panels/RiskPanel";
 import { SocPanel } from "@/components/panels/SocPanel";
 import { AwarePanel } from "@/components/panels/AwarePanel";
 import { ThreatPanel } from "@/components/panels/ThreatPanel";
+import { ExchPanel } from "@/components/panels/ExchPanel";
+import { IdxPanel } from "@/components/panels/IdxPanel";
+import { FxPanel } from "@/components/panels/FxPanel";
 import { applyDefaultLayout, loadLayout, saveLayout } from "./layoutPersistence";
 
 export function DockWorkspace() {
@@ -54,9 +57,12 @@ export function DockWorkspace() {
       soc: SocPanel,
       aware: AwarePanel,
       threat: ThreatPanel,
+      exch: ExchPanel,
+      idx: IdxPanel,
+      fx: FxPanel,
       // fallback empty
       empty: (_props: IDockviewPanelProps) => (
-        <div className="p-3 font-mono text-xs text-[var(--text-muted)]">Empty pane</div>
+        <div className="p-3 font-mono text-[13px] text-[var(--text-muted)]">Empty pane</div>
       ),
     }),
     [],

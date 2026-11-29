@@ -83,6 +83,7 @@ class Settings(BaseSettings):
     ttl_social: int = 600  # Phase 11 SOC / RSS / public RSS
     ttl_aware: int = 300  # Phase 11 awareness heat
     ttl_threat: int = 120  # Phase 11 threat ensemble (short; uses cache)
+    ttl_markets: int = 300  # EXCH / IDX / FX delayed boards
 
     @property
     def cors_origin_list(self) -> list[str]:

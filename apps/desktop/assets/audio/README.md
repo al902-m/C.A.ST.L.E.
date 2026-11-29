@@ -1,5 +1,10 @@
 # Desktop audio assets (Phase 10)
 
+Bundled into the Windows build (`assets/**/*`). electron-builder **asarUnpack**s
+`**/assets/audio/**` so cues also exist under `app.asar.unpacked`. The mixer
+reads bytes via `fs` (asar-safe) and plays them as `data:` URLs — Chromium
+`Audio()` cannot reliably load `file://` paths inside `app.asar`.
+
 | File | Cue |
 | --- | --- |
 | `welcome.wav` / `.ogg` | Cold-start line: “Welcome to Castle.” |

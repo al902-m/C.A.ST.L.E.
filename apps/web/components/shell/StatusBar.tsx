@@ -21,7 +21,7 @@ import {
 import { useShell } from "./ShellContext";
 import { clearLayout } from "@/components/dock/layoutPersistence";
 
-export function TopStrip() {
+export function TopStrip({ onOpenBriefing }: { onOpenBriefing?: () => void }) {
   const {
     activeTicker,
     streamHealth,
@@ -117,7 +117,7 @@ export function TopStrip() {
 
   return (
     <header
-      className="flex items-center justify-between gap-3 px-3 py-1.5 border-b text-xs font-mono shrink-0"
+      className="flex items-center justify-between gap-3 px-3 py-1.5 border-b text-[13px] font-mono shrink-0"
       style={{ borderColor: "var(--border-subtle)", background: "var(--bg-panel)" }}
     >
       <div className="flex items-center gap-3 min-w-0">
@@ -150,6 +150,9 @@ export function TopStrip() {
               "SOC",
               "AWARE",
               "THREAT",
+              "EXCH",
+              "IDX",
+              "FX",
             ] as const
           ).map((m) => (
             <button
@@ -165,6 +168,17 @@ export function TopStrip() {
         </nav>
       </div>
       <div className="flex items-center gap-3 text-[var(--text-muted)] tabular shrink-0">
+        {onOpenBriefing ? (
+          <button
+            type="button"
+            onClick={onOpenBriefing}
+            className="px-2 py-0.5 border text-[11px] tracking-[0.16em] text-[var(--accent-amber)] hover:bg-[var(--bg-elevated)]"
+            style={{ borderColor: "var(--border-subtle)" }}
+            title="Orientation briefing · header map"
+          >
+            BRIEFING
+          </button>
+        ) : null}
         <span style={{ color: streamTone }}>WS·{streamHealth}</span>
         <span>{lastCacheHit ? "CACHE●" : "CACHE○"}</span>
         <span className="hidden md:inline">{lastProvider ? lastProvider.toUpperCase() : "—"}</span>
@@ -212,7 +226,7 @@ function AudioSettingsStrip() {
       </button>
       {open && prefs && (
         <div
-          className="absolute bottom-full right-0 mb-1 z-40 w-64 p-2 text-[10px] font-mono border shadow-lg"
+          className="absolute bottom-full right-0 mb-1 z-40 w-64 p-2 text-[11px] font-mono border shadow-lg"
           style={{
             background: "var(--bg-elevated)",
             borderColor: "var(--border-subtle)",
@@ -328,7 +342,7 @@ function PerfSettingsStrip() {
       </button>
       {open && state?.profile && (
         <div
-          className="absolute bottom-full right-0 mb-1 z-40 w-[22rem] text-[10px] font-mono border"
+          className="absolute bottom-full right-0 mb-1 z-40 w-[22rem] text-[11px] font-mono border"
           style={{
             background: "#0A0A0C",
             borderColor: "var(--border-subtle)",
@@ -431,12 +445,12 @@ function PerfSettingsStrip() {
   );
 }
 
-export function BottomStrip() {
+export function BottomStrip({ onOpenBriefing }: { onOpenBriefing?: () => void }) {
   const { openCmd } = useShell();
 
   return (
     <footer
-      className="flex items-center justify-between gap-3 px-3 py-1 border-t text-[11px] font-mono shrink-0"
+      className="flex items-center justify-between gap-3 px-3 py-1 border-t text-[12px] font-mono shrink-0"
       style={{ borderColor: "var(--border-subtle)", background: "var(--bg-panel)" }}
     >
       <div className="flex items-center gap-3 text-[var(--text-muted)] min-w-0">
@@ -447,6 +461,17 @@ export function BottomStrip() {
         >
           / CMD
         </button>
+        {onOpenBriefing ? (
+          <button
+            type="button"
+            onClick={onOpenBriefing}
+            className="px-1.5 py-0.5 border text-[var(--accent-amber)] hover:bg-[var(--bg-elevated)] tracking-[0.14em]"
+            style={{ borderColor: "var(--border-subtle)" }}
+            title="Orientation briefing · reopen anytime"
+          >
+            BRIEFING
+          </button>
+        ) : null}
         <span className="truncate tracking-wide">
           Institutional research · not advice · free-tier / delayed · API{" "}
           {API_URL.replace(/^https?:\/\//, "")}

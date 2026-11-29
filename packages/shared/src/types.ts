@@ -102,8 +102,71 @@ export interface NewsItem {
 
 export interface NewsResponse {
   ticker: string | null;
+  /** ticker = company-scoped; market = general tape */
+  scope?: "ticker" | "market";
   items: NewsItem[];
   sentiment?: number | null;
+  meta: ProviderMeta;
+}
+
+/* ── Market boards (EXCH / IDX / FX) — free delayed ─────────────────────── */
+
+export interface MarketIndexRow {
+  id: string;
+  label: string;
+  country: string;
+  region: string;
+  last: number | null;
+  change: number | null;
+  change_pct: number | null;
+  open?: number | null;
+  high?: number | null;
+  low?: number | null;
+  as_of?: string | null;
+}
+
+export interface MarketIndicesResponse {
+  region: string | null;
+  indices: MarketIndexRow[];
+  meta: ProviderMeta;
+}
+
+export interface MarketExchangeRow {
+  code: string;
+  name: string;
+  country: string;
+  index: string;
+  index_label: string;
+  tz: string;
+  last: number | null;
+  change: number | null;
+  change_pct: number | null;
+  as_of?: string | null;
+}
+
+export interface MarketExchangesResponse {
+  exchanges: MarketExchangeRow[];
+  meta: ProviderMeta;
+}
+
+export interface ForexPairRow {
+  pair: string;
+  base: string;
+  quote: string;
+  rate: number | null;
+  change?: number | null;
+  change_pct?: number | null;
+  source?: string;
+  as_of?: string | null;
+}
+
+export interface ForexResponse {
+  base: string;
+  pairs: ForexPairRow[];
+  ecb_reference: {
+    date: string | null;
+    pairs: ForexPairRow[];
+  };
   meta: ProviderMeta;
 }
 
@@ -195,6 +258,19 @@ export interface WeatherResponse {
   meta: ProviderMeta;
 }
 
+/** CMD ticker ↔ company autocomplete hit. */
+export interface SymbolSearchHit {
+  ticker: string;
+  name: string;
+  exchange?: string | null;
+}
+
+export interface SymbolSearchResponse {
+  query: string;
+  results: SymbolSearchHit[];
+  meta: ProviderMeta;
+}
+
 export interface AisVessel {
   mmsi: string;
   name: string | null;
@@ -213,6 +289,8 @@ export interface AisResponse {
   meta: ProviderMeta;
 }
 
+export type AirRole = "cargo" | "passenger" | "mixed" | "unknown";
+
 export interface AirAircraft {
   icao24: string;
   callsign: string | null;
@@ -224,6 +302,15 @@ export interface AirAircraft {
   heading: number | null;
   on_ground: boolean | null;
   cargo: boolean;
+  /** Airline / operator from ICAO designator heuristic when known. */
+  operator?: string | null;
+  /** cargo | passenger | mixed | unknown */
+  role?: AirRole | null;
+  /** ADS-B type / ICAO type designator when present. */
+  aircraft_type?: string | null;
+  /** Brief shipping rationale when cargo-inferred. */
+  shipping_purpose?: string | null;
+  designator?: string | null;
 }
 
 export interface AirResponse {

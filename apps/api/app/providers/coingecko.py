@@ -11,7 +11,7 @@ DEFAULT_IDS = ("bitcoin", "ethereum", "solana", "ripple", "cardano", "dogecoin")
 
 
 async def fetch_spot(ids: list[str] | None = None) -> ProviderResult:
-    """Optional crypto spot via CoinGecko (not Hyperliquid / Bloomberg)."""
+    """Optional crypto spot via CoinGecko (not Hyperliquid / proprietary terminal feeds)."""
     coin_ids = [i.strip().lower() for i in (ids or list(DEFAULT_IDS)) if i.strip()]
     if not coin_ids:
         coin_ids = list(DEFAULT_IDS)

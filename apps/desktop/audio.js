@@ -4,11 +4,15 @@
  * Phase 10 audio mixer — welcome voice + sparse UI cues.
  * Prefs live in Electron userData (survive installer updates).
  * Assets: apps/desktop/assets/audio/*.wav|ogg
+ *
+ * Packaged installs: assets may live in app.asar or app.asar.unpacked.
+ * Chromium Audio() cannot reliably load file:// from inside asar (esp. from a
+ * data: document), so we decode via fs → data: URL. Player window uses
+ * autoplayPolicy: no-user-gesture-required so cold-start welcome works.
  */
 
 const fs = require("fs");
 const path = require("path");
-const { pathToFileURL } = require("url");
 
 /** @typedef {"welcome"|"affirm"|"tick"|"alert"|"error"|"updateReady"} CastleCue */
 
@@ -21,13 +25,14 @@ const DEFAULT_PREFS = {
   tickEnabled: false,
 };
 
+/** Prefer WAV on Windows Chromium; OGG as fallback. */
 const CUE_FILES = {
-  welcome: ["welcome.ogg", "welcome.wav"],
-  affirm: ["affirm.ogg", "affirm.wav"],
-  tick: ["tick.ogg", "tick.wav"],
-  alert: ["alert.ogg", "alert.wav"],
-  error: ["error.ogg", "error.wav"],
-  updateReady: ["update-ready.ogg", "update-ready.wav"],
+  welcome: ["welcome.wav", "welcome.ogg"],
+  affirm: ["affirm.wav", "affirm.ogg"],
+  tick: ["tick.wav", "tick.ogg"],
+  alert: ["alert.wav", "alert.ogg"],
+  error: ["error.wav", "error.ogg"],
+  updateReady: ["update-ready.wav", "update-ready.ogg"],
 };
 
 /** Soft duck while welcome / alert plays */
@@ -49,8 +54,15 @@ function loadPrefs(userDataPath) {
     if (fs.existsSync(p)) {
       const raw = JSON.parse(fs.readFileSync(p, "utf8"));
       const merged = { ...DEFAULT_PREFS, ...raw };
-      if (typeof merged.volume === "number") {
+      // Coerce / repair bad installs (mute stuck, missing flags)
+      if (typeof merged.masterMute !== "boolean") merged.masterMute = DEFAULT_PREFS.masterMute;
+      if (typeof merged.welcomeEnabled !== "boolean") merged.welcomeEnabled = DEFAULT_PREFS.welcomeEnabled;
+      if (typeof merged.alertsEnabled !== "boolean") merged.alertsEnabled = DEFAULT_PREFS.alertsEnabled;
+      if (typeof merged.tickEnabled !== "boolean") merged.tickEnabled = DEFAULT_PREFS.tickEnabled;
+      if (typeof merged.volume === "number" && Number.isFinite(merged.volume)) {
         merged.volume = Math.max(0, Math.min(100, Math.round(merged.volume)));
+      } else {
+        merged.volume = DEFAULT_PREFS.volume;
       }
       return merged;
     }
@@ -79,16 +91,74 @@ function savePrefs(userDataPath, patch) {
 }
 
 /**
+ * Resolve audio asset directory for both unpackaged and asar(+unpacked) layouts.
+ * @returns {string}
+ */
+function resolveAssetDir() {
+  const candidates = [];
+  const here = path.join(__dirname, "assets", "audio");
+  candidates.push(here);
+  // electron-builder asarUnpack → …/app.asar.unpacked/assets/audio
+  if (here.includes(`${path.sep}app.asar${path.sep}`) || here.endsWith(`${path.sep}app.asar`)) {
+    candidates.push(here.replace(`${path.sep}app.asar${path.sep}`, `${path.sep}app.asar.unpacked${path.sep}`));
+    candidates.push(here.replace(/app\.asar$/, "app.asar.unpacked"));
+  }
+  // extraResources fallback (if ever copied beside resources)
+  if (process.resourcesPath) {
+    candidates.push(path.join(process.resourcesPath, "audio"));
+    candidates.push(path.join(process.resourcesPath, "assets", "audio"));
+  }
+  for (const dir of candidates) {
+    try {
+      if (dir && fs.existsSync(dir)) return dir;
+    } catch {
+      /* continue */
+    }
+  }
+  return here;
+}
+
+/**
  * @param {string} assetDir
  * @param {CastleCue} cue
  */
 function resolveAsset(assetDir, cue) {
   const names = CUE_FILES[cue] || [];
-  for (const name of names) {
-    const full = path.join(assetDir, name);
-    if (fs.existsSync(full)) return full;
+  const dirs = [assetDir];
+  // Also probe unpacked twin when assetDir still points into asar
+  if (assetDir.includes(`${path.sep}app.asar${path.sep}`)) {
+    dirs.push(assetDir.replace(`${path.sep}app.asar${path.sep}`, `${path.sep}app.asar.unpacked${path.sep}`));
+  }
+  for (const dir of dirs) {
+    for (const name of names) {
+      const full = path.join(dir, name);
+      try {
+        if (fs.existsSync(full)) return full;
+      } catch {
+        /* continue */
+      }
+    }
   }
   return null;
+}
+
+/**
+ * @param {string} filePath
+ */
+function mimeFor(filePath) {
+  const lower = filePath.toLowerCase();
+  if (lower.endsWith(".ogg") || lower.endsWith(".oga")) return "audio/ogg";
+  if (lower.endsWith(".mp3")) return "audio/mpeg";
+  return "audio/wav";
+}
+
+/**
+ * Read asset bytes (works for files inside asar) → data: URL for Audio().
+ * @param {string} filePath
+ */
+function fileToDataUrl(filePath) {
+  const buf = fs.readFileSync(filePath);
+  return `data:${mimeFor(filePath)};base64,${buf.toString("base64")}`;
 }
 
 /**
@@ -97,11 +167,15 @@ function resolveAsset(assetDir, cue) {
 function createAudioMixer(opts = {}) {
   const userDataPath = opts.userDataPath || process.env.CASTLE_USER_DATA || "";
   let prefs = loadPrefs(userDataPath);
-  const assetDir = path.join(__dirname, "assets", "audio");
+  const assetDir = resolveAssetDir();
   const BrowserWindow = opts.BrowserWindow || null;
+
+  console.log(`[audio] assets=${assetDir} muted=${prefs.masterMute} welcome=${prefs.welcomeEnabled} vol=${prefs.volume}`);
 
   /** @type {import('electron').BrowserWindow | null} */
   let playerWin = null;
+  /** @type {Promise<void> | null} */
+  let playerReady = null;
   let welcomePlayedThisSession = false;
   /** Epoch ms until which non-priority cues are ducked */
   let duckUntil = 0;
@@ -114,27 +188,36 @@ function createAudioMixer(opts = {}) {
     if (playerWin && !playerWin.isDestroyed()) return playerWin;
     playerWin = new BrowserWindow({
       show: false,
-      width: 1,
-      height: 1,
+      width: 2,
+      height: 2,
       skipTaskbar: true,
+      // Do NOT use offscreen — some Electron builds mute offscreen audio.
       webPreferences: {
         backgroundThrottling: false,
-        offscreen: true,
         sandbox: true,
         contextIsolation: true,
         nodeIntegration: false,
+        webSecurity: true,
+        // Cold-start welcome has no user gesture
+        autoplayPolicy: "no-user-gesture-required",
       },
     });
     playerWin.on("closed", () => {
       playerWin = null;
+      playerReady = null;
     });
-    // Minimal document — Audio() constructed per play via executeJavaScript
-    playerWin.loadURL(
-      "data:text/html," +
-        encodeURIComponent(
-          "<!doctype html><title>castle-audio</title><body></body>",
-        ),
-    );
+    playerReady = new Promise((resolve) => {
+      const done = () => resolve();
+      playerWin.webContents.once("did-finish-load", done);
+      playerWin
+        .loadURL(
+          "data:text/html," +
+            encodeURIComponent(
+              "<!doctype html><title>castle-audio</title><body></body><script>window.__castleAudioReady=1</script>",
+            ),
+        )
+        .catch(() => done());
+    });
     return playerWin;
   }
 
@@ -142,43 +225,50 @@ function createAudioMixer(opts = {}) {
    * @param {string} filePath
    * @param {number} volume01
    */
-  function playFile(filePath, volume01) {
+  async function playFile(filePath, volume01) {
     const win = ensurePlayer();
     if (!win) {
       console.warn("[audio] no BrowserWindow — cannot play", path.basename(filePath));
-      return Promise.resolve({ played: false, reason: "no-player" });
+      return { played: false, reason: "no-player" };
     }
-    const src = pathToFileURL(filePath).href;
+    if (playerReady) {
+      try {
+        await playerReady;
+      } catch {
+        /* continue */
+      }
+    }
+    let src;
+    try {
+      src = fileToDataUrl(filePath);
+    } catch (err) {
+      console.warn("[audio] read asset failed:", path.basename(filePath), err?.message || err);
+      return { played: false, reason: "read-failed" };
+    }
     const vol = Math.max(0, Math.min(1, volume01));
     const script = `
       (() => {
-        const a = new Audio(${JSON.stringify(src)});
-        a.volume = ${vol};
-        return a.play().then(() => ({ ok: true, duration: a.duration || 0 }))
-          .catch((e) => ({ ok: false, error: String(e && e.message || e) }));
+        try {
+          const a = new Audio(${JSON.stringify(src)});
+          a.volume = ${vol};
+          return a.play().then(() => ({ ok: true, duration: a.duration || 0 }))
+            .catch((e) => ({ ok: false, error: String(e && e.message || e) }));
+        } catch (e) {
+          return Promise.resolve({ ok: false, error: String(e && e.message || e) });
+        }
       })()
     `;
-    const run = () =>
-      win.webContents
-        .executeJavaScript(script, true)
-        .then((res) => {
-          if (!res?.ok) {
-            console.warn("[audio] play failed:", res?.error || "unknown");
-            return { played: false, reason: res?.error || "play-failed" };
-          }
-          return { played: true, duration: res.duration };
-        })
-        .catch((err) => {
-          console.warn("[audio] executeJavaScript failed:", err?.message || err);
-          return { played: false, reason: String(err?.message || err) };
-        });
-
-    if (win.webContents.isLoading()) {
-      return new Promise((resolve) => {
-        win.webContents.once("did-finish-load", () => resolve(run()));
-      });
+    try {
+      const res = await win.webContents.executeJavaScript(script, true);
+      if (!res?.ok) {
+        console.warn("[audio] play failed:", path.basename(filePath), res?.error || "unknown");
+        return { played: false, reason: res?.error || "play-failed" };
+      }
+      return { played: true, duration: res.duration };
+    } catch (err) {
+      console.warn("[audio] executeJavaScript failed:", err?.message || err);
+      return { played: false, reason: String(err?.message || err) };
     }
-    return run();
   }
 
   /**
@@ -209,6 +299,7 @@ function createAudioMixer(opts = {}) {
 
     const file = resolveAsset(assetDir, cue);
     if (!file) {
+      console.warn("[audio] missing asset for cue:", cue, "dir=", assetDir);
       return Promise.resolve({ played: false, reason: "no-assets" });
     }
 
@@ -223,14 +314,12 @@ function createAudioMixer(opts = {}) {
     const job = queue.then(async () => {
       if (cue === "welcome") welcomePlayedThisSession = true;
       if (priority) {
-        // Approximate duck window from typical asset lengths
         const duckMs = cue === "welcome" ? 2600 : cue === "updateReady" ? 500 : 450;
         duckUntil = Date.now() + duckMs;
       }
       const result = await playFile(file, volume01);
       return { ...result, cue, file: path.basename(file) };
     });
-    // Keep chain alive even on rejection
     queue = job.catch(() => {});
     return job;
   }
@@ -242,6 +331,14 @@ function createAudioMixer(opts = {}) {
       /* ignore */
     }
     playerWin = null;
+    playerReady = null;
+  }
+
+  // Warm the hidden player so ready-to-show welcome is not racing loadURL
+  try {
+    ensurePlayer();
+  } catch {
+    /* ignore */
   }
 
   return {
@@ -256,6 +353,9 @@ function createAudioMixer(opts = {}) {
     /** Updater hook — soft double-ding when download complete */
     playUpdateReady: () => play("updateReady"),
     destroy,
+    /** Test/diagnostic helpers */
+    _assetDir: assetDir,
+    _resolveAsset: (cue) => resolveAsset(assetDir, cue),
   };
 }
 
@@ -265,4 +365,6 @@ module.exports = {
   loadPrefs,
   savePrefs,
   CUE_FILES,
+  resolveAssetDir,
+  resolveAsset,
 };

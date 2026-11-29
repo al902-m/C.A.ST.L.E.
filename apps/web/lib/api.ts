@@ -15,9 +15,13 @@ import type {
   ScreenerResponse,
   RiskResponse,
   SocResponse,
+  SymbolSearchResponse,
   ThreatResponse,
   WeatherResponse,
   YieldCurveResponse,
+  MarketExchangesResponse,
+  MarketIndicesResponse,
+  ForexResponse,
 } from "@castle/shared";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -153,6 +157,26 @@ export function fetchThreat(
   if (opts.subject) params.set("subject", opts.subject);
   const qs = params.toString();
   return getJson<ThreatResponse>(`/v1/threat${qs ? `?${qs}` : ""}`, signal);
+}
+
+export function fetchSymbolSearch(q: string, limit = 12, signal?: AbortSignal) {
+  const params = new URLSearchParams();
+  params.set("q", q);
+  params.set("limit", String(limit));
+  return getJson<SymbolSearchResponse>(`/v1/symbols/search?${params.toString()}`, signal);
+}
+
+export function fetchExchanges() {
+  return getJson<MarketExchangesResponse>("/v1/markets/exchanges");
+}
+
+export function fetchIndices(region?: string | null) {
+  const q = region ? `?region=${encodeURIComponent(region)}` : "";
+  return getJson<MarketIndicesResponse>(`/v1/markets/indices${q}`);
+}
+
+export function fetchForex(base = "USD") {
+  return getJson<ForexResponse>(`/v1/markets/forex?base=${encodeURIComponent(base)}`);
 }
 
 export function wsQuotesUrl(tickers: string[]): string {

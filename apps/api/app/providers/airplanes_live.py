@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import httpx
 
+from app.providers.air_meta import enrich_aircraft
 from app.providers.base import ProviderResult
 from app.providers.opensky import CARGO_PREFIXES, _is_cargo
 
@@ -75,19 +76,27 @@ async def fetch_states(
                     on_ground = None
                 gs_kt = row.get("gs")
                 vel = float(gs_kt) * 0.514444 if isinstance(gs_kt, (int, float)) else None
+                ac_type = row.get("t") or row.get("type") or row.get("desc")
+                if isinstance(ac_type, str):
+                    ac_type = ac_type.strip() or None
+                else:
+                    ac_type = None
                 aircraft.append(
-                    {
-                        "icao24": str(row.get("hex") or ""),
-                        "callsign": callsign,
-                        "origin_country": row.get("r") or row.get("ownOp"),
-                        "lat": row.get("lat"),
-                        "lon": row.get("lon"),
-                        "altitude_m": alt_m,
-                        "velocity_ms": vel,
-                        "heading": row.get("track"),
-                        "on_ground": on_ground,
-                        "cargo": cargo,
-                    }
+                    enrich_aircraft(
+                        {
+                            "icao24": str(row.get("hex") or ""),
+                            "callsign": callsign,
+                            "origin_country": row.get("ownOp") or row.get("r"),
+                            "lat": row.get("lat"),
+                            "lon": row.get("lon"),
+                            "altitude_m": alt_m,
+                            "velocity_ms": vel,
+                            "heading": row.get("track"),
+                            "on_ground": on_ground,
+                            "cargo": cargo,
+                            "aircraft_type": ac_type,
+                        }
+                    )
                 )
                 if len(aircraft) >= limit:
                     break
