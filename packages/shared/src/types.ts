@@ -297,7 +297,7 @@ export interface ProviderStatusResponse {
 
 export interface HazardEvent {
   id: string;
-  source: "usgs" | "eonet" | "gdacs" | string;
+  source: "usgs" | "eonet" | "gdacs" | "firms" | string;
   category: string;
   title: string;
   severity: string | null;

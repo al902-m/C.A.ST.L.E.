@@ -203,6 +203,49 @@
             <input id="AISSTREAM_API_KEY" name="AISSTREAM_API_KEY" autocomplete="off" spellcheck="false" />
           </div>
         </div>
+        <p class="note" style="margin: 14px 0 6px">
+          Optional geo / hazard feeds (leave blank — desk degrades cleanly):
+        </p>
+        <div class="row">
+          <div>
+            <label for="NASA_FIRMS_MAP_KEY">NASA_FIRMS_MAP_KEY (HAZ fires)</label>
+            <input id="NASA_FIRMS_MAP_KEY" name="NASA_FIRMS_MAP_KEY" autocomplete="off" spellcheck="false" />
+          </div>
+          <div>
+            <label for="CLOUDFLARE_API_TOKEN">CLOUDFLARE_API_TOKEN (Radar)</label>
+            <input
+              id="CLOUDFLARE_API_TOKEN"
+              name="CLOUDFLARE_API_TOKEN"
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="ACLED_EMAIL">ACLED_EMAIL (myACLED)</label>
+            <input id="ACLED_EMAIL" name="ACLED_EMAIL" autocomplete="off" spellcheck="false" />
+          </div>
+          <div>
+            <label for="ACLED_PASSWORD">ACLED_PASSWORD</label>
+            <input
+              id="ACLED_PASSWORD"
+              name="ACLED_PASSWORD"
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+        </div>
+        <label for="UCDP_ACCESS_TOKEN">UCDP_ACCESS_TOKEN (optional conflict history)</label>
+        <input
+          id="UCDP_ACCESS_TOKEN"
+          name="UCDP_ACCESS_TOKEN"
+          type="password"
+          autocomplete="off"
+          spellcheck="false"
+        />
         <label for="SEC_USER_AGENT">SEC_USER_AGENT (name + email, not a secret)</label>
         <input
           id="SEC_USER_AGENT"

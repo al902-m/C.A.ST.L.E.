@@ -58,6 +58,13 @@ class Settings(BaseSettings):
     # Phase 5 — AIS primary (never log/print value)
     aisstream_api_key: str = ""
 
+    # WorldMonitor free geo stack (optional — graceful UNAVAILABLE when unset)
+    nasa_firms_map_key: str = ""  # NASA FIRMS MAP_KEY → HAZ
+    cloudflare_api_token: str = ""  # Radar Read token → GEO/RISK outages
+    acled_email: str = ""  # myACLED email (OAuth username)
+    acled_password: str = ""  # myACLED password (never log)
+    ucdp_access_token: str = ""  # UCDP x-ucdp-access-token
+
     cache_db_path: str = "data/cache/castle.db"
     api_host: str = "0.0.0.0"
     api_port: int = 8000
@@ -85,6 +92,11 @@ class Settings(BaseSettings):
     ttl_threat: int = 120  # Phase 11 threat ensemble (short; uses cache)
     ttl_markets: int = 300  # EXCH / IDX / FX delayed boards
     ttl_orderbook: int = 20  # OB / BOOK tape + thin book
+    ttl_firms: int = 900  # NASA FIRMS — protect MAP_KEY transaction budget
+    ttl_gdelt: int = 900  # GDELT DOC — polite cadence
+    ttl_cf_radar: int = 900  # Cloudflare Radar outages
+    ttl_acled: int = 1800  # ACLED conflict events
+    ttl_ucdp: int = 21600  # UCDP research-grade (slow-changing)
 
     @property
     def cors_origin_list(self) -> list[str]:
@@ -117,6 +129,22 @@ class Settings(BaseSettings):
     @property
     def aisstream_configured(self) -> bool:
         return bool(self.aisstream_api_key)
+
+    @property
+    def nasa_firms_configured(self) -> bool:
+        return bool(self.nasa_firms_map_key)
+
+    @property
+    def cloudflare_radar_configured(self) -> bool:
+        return bool(self.cloudflare_api_token)
+
+    @property
+    def acled_configured(self) -> bool:
+        return bool(self.acled_email and self.acled_password)
+
+    @property
+    def ucdp_configured(self) -> bool:
+        return bool(self.ucdp_access_token)
 
     def ensure_cache_dir(self) -> Path:
         path = Path(self.cache_db_path)
