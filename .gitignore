@@ -45,3 +45,4 @@ data/cache/*.db-*
 
 # Docker
 *.log
+apps/api/data/

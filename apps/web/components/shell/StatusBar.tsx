@@ -153,6 +153,7 @@ export function TopStrip({ onOpenBriefing }: { onOpenBriefing?: () => void }) {
               "EXCH",
               "IDX",
               "FX",
+              "OB",
             ] as const
           ).map((m) => (
             <button

@@ -170,6 +170,87 @@ export interface ForexResponse {
   meta: ProviderMeta;
 }
 
+/* ── Order book / trade tape (OB · BOOK) — free feeds, not OMS ──────────── */
+
+export interface OrderBookLevel {
+  price: number;
+  size: number | null;
+  side: "bid" | "ask";
+}
+
+export interface TradePrint {
+  t: string;
+  price: number;
+  size: number | null;
+  exchange?: string | null;
+  conditions?: string | null;
+}
+
+export interface VolumeBar {
+  t: string;
+  v: number;
+  c?: number | null;
+}
+
+export interface OrderBookTickerResponse {
+  scope: "ticker";
+  ticker: string;
+  last: number | null;
+  bid: number | null;
+  ask: number | null;
+  spread: number | null;
+  spread_bps: number | null;
+  volume: number | null;
+  /** True only when multi-level depth is present (crypto OKX / paid L2). */
+  depth_available: boolean;
+  depth_note: string | null;
+  levels: OrderBookLevel[];
+  trades: TradePrint[];
+  volume_bars: VolumeBar[];
+  meta: ProviderMeta;
+}
+
+export interface ExchangeActivityRow {
+  ticker: string;
+  last: number | null;
+  change_pct: number | null;
+  volume: number | null;
+}
+
+export interface OrderBookExchangeResponse {
+  scope: "exchange";
+  code: string;
+  name: string;
+  country: string;
+  index: string;
+  index_label: string;
+  index_last: number | null;
+  index_change_pct: number | null;
+  index_volume: number | null;
+  /** Proxy: count of liquid names with a printable last. */
+  trade_count_proxy: number | null;
+  volume_proxy: number | null;
+  constituents: ExchangeActivityRow[];
+  depth_note: string | null;
+  meta: ProviderMeta;
+}
+
+export interface OrderBookVenuesResponse {
+  scope: "venues";
+  venues: Array<{
+    code: string;
+    name: string;
+    country: string;
+    index: string;
+    index_label: string;
+    index_last: number | null;
+    index_change_pct: number | null;
+    index_volume: number | null;
+  }>;
+  depth_note: string | null;
+  meta: ProviderMeta;
+}
+
 export interface MacroPoint {
   date: string;
   value: number | null;

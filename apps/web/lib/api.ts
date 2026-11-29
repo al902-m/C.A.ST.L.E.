@@ -22,6 +22,9 @@ import type {
   MarketExchangesResponse,
   MarketIndicesResponse,
   ForexResponse,
+  OrderBookTickerResponse,
+  OrderBookExchangeResponse,
+  OrderBookVenuesResponse,
 } from "@castle/shared";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -177,6 +180,20 @@ export function fetchIndices(region?: string | null) {
 
 export function fetchForex(base = "USD") {
   return getJson<ForexResponse>(`/v1/markets/forex?base=${encodeURIComponent(base)}`);
+}
+
+export function fetchOrderBookTicker(ticker: string) {
+  return getJson<OrderBookTickerResponse>(`/v1/book/${encodeURIComponent(ticker)}`);
+}
+
+export function fetchOrderBookExchange(code: string) {
+  return getJson<OrderBookExchangeResponse>(
+    `/v1/book/exchange/${encodeURIComponent(code)}`,
+  );
+}
+
+export function fetchOrderBookVenues() {
+  return getJson<OrderBookVenuesResponse>("/v1/book/venues");
 }
 
 export function wsQuotesUrl(tickers: string[]): string {

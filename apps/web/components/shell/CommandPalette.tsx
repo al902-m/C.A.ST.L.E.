@@ -39,6 +39,12 @@ const SUGGESTIONS: { value: string; label: string }[] = [
   { value: "IDX APAC", label: "IDX APAC — Asia-Pacific indices" },
   { value: "FX", label: "FX — forex majors + ECB" },
   { value: "FX EUR", label: "FX EUR — ECB matrix base EUR" },
+  { value: "AAPL OB", label: "AAPL OB — order book / trade tape" },
+  { value: "OB", label: "OB — book · active ticker" },
+  { value: "BOOK", label: "BOOK — alias → OB" },
+  { value: "OB NYSE", label: "OB NYSE — venue activity proxies" },
+  { value: "OB EXCH", label: "OB EXCH — all venues volume board" },
+  { value: "BTC OB", label: "BTC OB — crypto L2 (OKX public)" },
   { value: "HAZ", label: "HAZ — NATURAL disasters (USGS/EONET/GDACS)" },
   { value: "WX", label: "WX — WEATHER (Open-Meteo)" },
   { value: "AIS", label: "AIS — MARITIME vessels" },
@@ -459,6 +465,7 @@ function needsTicker(m: Mnemonic): boolean {
     m === "SOC" ||
     m === "AWARE" ||
     m === "THREAT" ||
-    m === "ASM"
+    m === "ASM" ||
+    m === "OB"
   );
 }

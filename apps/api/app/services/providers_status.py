@@ -14,7 +14,7 @@ def build_provider_status(settings: Settings, cache: SQLiteTTLCache) -> dict[str
         {
             "name": "alpaca",
             "configured": settings.alpaca_configured,
-            "role": "quotes / bars / WS primary",
+            "role": "quotes / bars / WS / OB trade tape (IEX)",
             "status": "ready" if settings.alpaca_configured else "stub",
             "detail": None if settings.alpaca_configured else "Set ALPACA_API_KEY + ALPACA_API_SECRET",
             "remaining_budget": None,
@@ -257,9 +257,9 @@ def build_provider_status(settings: Settings, cache: SQLiteTTLCache) -> dict[str
         {
             "name": "stooq",
             "configured": True,
-            "role": "EXCH / IDX / FX delayed quotes (keyless)",
+            "role": "EXCH / IDX / FX / OB venue proxies (keyless)",
             "status": "ready",
-            "detail": "Stooq CSV batch — indices, forex majors, linked exchange board",
+            "detail": "Stooq CSV batch — indices, forex majors, linked exchange board, OB volume proxies",
             "remaining_budget": None,
         },
         {
@@ -268,6 +268,14 @@ def build_provider_status(settings: Settings, cache: SQLiteTTLCache) -> dict[str
             "role": "FX ECB reference rates (keyless)",
             "status": "ready",
             "detail": "Frankfurter / ECB daily reference — no API key",
+            "remaining_budget": None,
+        },
+        {
+            "name": "okx_book",
+            "configured": True,
+            "role": "OB crypto L2 + tape (keyless public)",
+            "status": "ready",
+            "detail": "OKX public books/trades — BTC/ETH/SOL etc.; equity L2 still free-tier limited",
             "remaining_budget": None,
         },
     ]

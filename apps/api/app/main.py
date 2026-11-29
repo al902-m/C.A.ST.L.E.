@@ -20,6 +20,7 @@ from app.routers import (
     macro,
     markets,
     news,
+    orderbook,
     providers,
     quotes,
     risk,
@@ -47,7 +48,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="C.A.S.T.L.E. API",
         description="Personal financial workstation backend (Phase 1–12)",
-        version="0.12.0",
+        version="0.12.7",
         lifespan=lifespan,
     )
     app.add_middleware(
@@ -64,6 +65,7 @@ def create_app() -> FastAPI:
     app.include_router(news.router)
     app.include_router(macro.router)
     app.include_router(markets.router)
+    app.include_router(orderbook.router)
     app.include_router(hazards.router)
     app.include_router(weather.router)
     app.include_router(ais.router)

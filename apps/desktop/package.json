@@ -1,8 +1,8 @@
 {
   "name": "@castle/desktop",
-  "version": "0.12.6",
+  "version": "0.12.7",
   "private": true,
-  "description": "C.A.S.T.L.E. Windows Electron desktop (NSIS + sidecars + auto-update + audio + Phase 12; tip 0.12.6 global ticker search EMP.A/TSX + multi-exchange CMD)",
+  "description": "C.A.S.T.L.E. Windows Electron desktop (NSIS + sidecars + auto-update + audio + Phase 12; tip 0.12.7 OB/BOOK order book + trade tape)",
   "main": "main.js",
   "author": "C.A.S.T.L.E.",
   "scripts": {
