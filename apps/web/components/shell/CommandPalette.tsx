@@ -7,6 +7,7 @@ import {
   MARKET_MNEMONICS,
   MNEMONIC_LABELS,
   MNEMONICS,
+  NET_MNEMONICS,
   RISK_MNEMONICS,
   SOCIAL_MNEMONICS,
   parseCommand,
@@ -434,6 +435,11 @@ export function CommandPalette() {
                 {(MARKET_MNEMONICS as readonly string[]).includes(m) && (
                   <span className="ml-auto text-[10px] tracking-wider text-[var(--text-muted)]">
                     MKT
+                  </span>
+                )}
+                {(NET_MNEMONICS as readonly string[]).includes(m) && (
+                  <span className="ml-auto text-[10px] tracking-wider text-[var(--text-muted)]">
+                    NET
                   </span>
                 )}
               </Command.Item>

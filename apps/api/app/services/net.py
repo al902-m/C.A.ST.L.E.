@@ -9,7 +9,7 @@ from typing import Any
 from app.cache.sqlite_cache import SQLiteTTLCache
 from app.config import Settings
 from app.providers import cloudflare_radar
-from app.providers.base import meta_dict
+from app.providers.base import meta_dict, utcnow_iso
 from app.providers.concurrency import limited
 
 
@@ -117,13 +117,26 @@ async def _fetch_and_store(
         "countries": countries,
         "configured": settings.cloudflare_radar_configured,
     }
-    fetched_at = cache.set(key, payload, ttl, provider=result.provider)
     detail = result.detail
     if result.mode == "UNAVAILABLE" and not settings.cloudflare_radar_configured:
         detail = (
             "CLOUDFLARE_API_TOKEN / cloudflare secret missing — "
             "set Radar Read token in AppData .env or Cloud Agent Secrets"
         )
+        # Do not poison the shared NET key with a long-TTL "token missing" payload —
+        # first-run / wizard can add CLOUDFLARE_API_TOKEN without wiping cache.
+        return {
+            **payload,
+            "meta": meta_dict(
+                provider=result.provider,
+                mode=result.mode,
+                cached=False,
+                fetched_at=utcnow_iso(),
+                ttl_seconds=None,
+                detail=detail,
+            ),
+        }
+    fetched_at = cache.set(key, payload, ttl, provider=result.provider)
     return {
         **payload,
         "meta": meta_dict(

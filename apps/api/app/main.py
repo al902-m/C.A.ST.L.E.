@@ -66,7 +66,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="C.A.S.T.L.E. API",
         description="Personal financial workstation backend (Phase 1–12)",
-        version="0.12.9",
+        version="0.13.0",
         lifespan=lifespan,
     )
     # Loopback guard outermost so non-local peers never hit CORS / routers

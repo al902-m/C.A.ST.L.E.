@@ -13,7 +13,7 @@ const STEPS: { title: string; purpose: string; body: string }[] = [
   {
     title: "Top header strip",
     purpose: "Module launch · active symbol context",
-    body: "Brand + active ticker set context for inheriting panels. Header codes: DES · GP · FA · NEWS (ticker-scoped; NEWS MARKET for general) · WL · MACRO · HAZ · WX · AIS · AIR · CRYPTO · EQS · COMP · PORT · GEO · RISK · SOC · AWARE · THREAT · EXCH · IDX · FX · OB (BOOK). Right side: BRIEFING · stream / cache / provider / clock.",
+    body: "Brand + active ticker set context for inheriting panels. Header codes: DES · GP · FA · NEWS (ticker-scoped; NEWS MARKET for general) · WL · MACRO · HAZ · WX · AIS · AIR · CRYPTO · EQS · COMP · PORT · GEO · RISK · SOC · AWARE · THREAT · EXCH · IDX · FX · OB (BOOK) · NET (OUTAGE / RADAR). Right side: BRIEFING · stream / cache / provider / clock.",
   },
   {
     title: "Command entry",
