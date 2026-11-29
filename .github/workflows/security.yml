@@ -39,7 +39,6 @@ jobs:
     name: npm + pip audit (advisory)
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    continue-on-error: true
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -50,17 +49,18 @@ jobs:
           cache: npm
       - name: npm ci
         run: npm ci --ignore-scripts
-      - name: npm audit (high+)
-        run: npm audit --omit=dev --audit-level=high
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: npm audit gate (high+; next/postcss allowlisted)
+        run: node scripts/npm-audit-gate.mjs
       - name: pip-audit
         run: |
           python -m pip install --upgrade pip
           python -m pip install pip-audit
           pip-audit -r apps/api/requirements.txt
+
 
   sast-python:
     name: Bandit (API)

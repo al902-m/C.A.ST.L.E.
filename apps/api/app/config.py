@@ -87,7 +87,8 @@ class Settings(BaseSettings):
     ucdp_access_token: str = ""  # UCDP x-ucdp-access-token
 
     cache_db_path: str = "data/cache/castle.db"
-    api_host: str = "0.0.0.0"
+    # Default loopback — Compose/lab overrides to 0.0.0.0 via env (see docker-compose.yml).
+    api_host: str = "127.0.0.1"
     api_port: int = 8000
     cors_origins: str = "http://localhost:3000"
     fmp_daily_budget: int = 250

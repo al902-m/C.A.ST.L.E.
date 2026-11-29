@@ -11,16 +11,17 @@ import re
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from typing import Any
-from urllib.parse import quote_plus
-from xml.etree import ElementTree as ET
+from urllib.parse import quote_plus, urlparse
 
+import defusedxml.ElementTree as ET
 import httpx
 
 from app.providers.base import ProviderResult
 
 # Google News RSS search is a public feed URL (keyless). Treated as a headline
 # proxy, not surveillance. Label provenance clearly in responses.
-_GNEWS = "https://news.google.com/rss/search?q={q}&hl=en-US&gl=US&ceid=US:en"
+_GNEWS_HOST = "news.google.com"
+_GNEWS_PATH = "/rss/search"
 
 # BBC Business RSS — keyless public feed (market/general fallback)
 _BBC_BIZ = "https://feeds.bbci.co.uk/news/business/rss.xml"
@@ -46,14 +47,30 @@ def _parse_date(raw: str | None) -> str | None:
 
 def _item_id(url: str | None, title: str) -> str:
     basis = (url or title).encode("utf-8", errors="ignore")
-    return "rss-" + hashlib.sha1(basis).hexdigest()[:12]
+    # Non-cryptographic stable id for feed items — not used for security.
+    return "rss-" + hashlib.sha1(basis, usedforsecurity=False).hexdigest()[:12]
+
+
+def _gnews_search_url(query: str) -> str:
+    """Build Google News RSS URL; refuse anything that leaves news.google.com."""
+    q = (query or "markets").strip() or "markets"
+    # Cap length — callers already validate search q; belt-and-suspenders here.
+    q = q[:80]
+    url = (
+        f"https://{_GNEWS_HOST}{_GNEWS_PATH}"
+        f"?q={quote_plus(q)}&hl=en-US&gl=US&ceid=US:en"
+    )
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or parsed.hostname != _GNEWS_HOST:
+        raise ValueError("refusing non-Google-News RSS URL")
+    return url
 
 
 def _parse_rss(xml_text: str, *, vector: str = "rss") -> list[dict[str, Any]]:
     items: list[dict[str, Any]] = []
     try:
         root = ET.fromstring(xml_text)
-    except ET.ParseError:
+    except (ET.ParseError, ValueError, TypeError):
         return items
 
     # RSS 2.0 channel/item or Atom entry
@@ -112,7 +129,15 @@ def _parse_rss(xml_text: str, *, vector: str = "rss") -> list[dict[str, Any]]:
 async def fetch_keyword_rss(query: str) -> ProviderResult:
     """Search-style public RSS for a ticker or event keyword."""
     q = (query or "markets").strip() or "markets"
-    url = _GNEWS.format(q=quote_plus(q))
+    try:
+        url = _gnews_search_url(q)
+    except ValueError as exc:
+        return ProviderResult(
+            data={"items": []},
+            provider="public_rss",
+            mode="UNAVAILABLE",
+            detail=f"Public RSS URL refused: {exc}",
+        )
     # Short timeout — free upstreams must not stall SOC / AWARE (Al: sluggish = defect)
     async with httpx.AsyncClient(timeout=8.0, follow_redirects=True) as client:
         try:

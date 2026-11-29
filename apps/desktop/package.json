@@ -14,7 +14,7 @@
     "pack": "electron-builder --win --x64 --dir"
   },
   "dependencies": {
-    "electron-updater": "6.3.9"
+    "electron-updater": "6.8.11"
   },
   "devDependencies": {
     "@electron/fuses": "^1.8.0",
